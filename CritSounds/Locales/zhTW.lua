@@ -124,4 +124,5 @@ ns.LOCALES.zhTW = function() return {
   ["Your pet's numbers, take two: the damage meter lists each pet ability once per mob it hit, and when the pet shares a line with you only its part counts. Those are added up now, so each pet hit shows once at its real size"] = "寵物數字第二版：傷害統計會把每個寵物技能按每個被擊中的敵人分開列出，和你共享一行時只算寵物那部分。現在會先加起來，所以每次寵物命中都只按真實數值顯示一次",
   ["Your pet's numbers, take three: WoW: Forever puts your pet's hits in your own line of the damage meter without saying they're the pet's, so Crit Numbers now knows them by name from your pet's spellbook (Claw, Bite and the rest)"] = "寵物數字第三版：WoW: Forever 把寵物的命中記在你自己的傷害統計行裡，卻不標明是寵物的，所以 Crit Numbers 現在根據寵物法術書裡的名字（爪擊、撕咬等）來識別",
   ["No more fake pet crits when a fight ends: the damage meter catches up after the last hit, and that jump used to show as a big pet crit. Pet numbers now only show while you're in combat"] = "戰鬥結束時不再出現假的寵物致命一擊：最後一擊後傷害統計會補算，這個跳變曾被顯示成一次大致命一擊。現在寵物數字只在戰鬥中顯示",
+  ["Blizzard, Rain of Fire, Hurricane and Volley show their numbers on every mob they hit (keep enemy nameplates on), not just your target. Thanks wrik for the report"] = "暴風雪、火焰之雨、颶風和亂射現在會在每個被擊中的怪物上顯示數字（請開啟敵方名條），不只是你的目標。感謝 wrik 的回報",
 } end

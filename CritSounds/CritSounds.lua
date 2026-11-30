@@ -546,6 +546,32 @@ local function SchoolFits(c, school)
   if not next(c.schools) then return true end
   return c.schools[school] == true
 end
+-- (1.4.22) channels that rain on an area: every rank of Blizzard, Rain of Fire, Hurricane and Volley (physical)
+local AREA_CHANNEL = { [10] = 16, [6141] = 16, [8427] = 16, [10185] = 16, [10186] = 16, [10187] = 16,
+                       [5740] = 4, [6219] = 4, [11677] = 4, [11678] = 4,
+                       [16914] = 8, [17401] = 8, [17402] = 8,
+                       [1510] = 1, [14294] = 1, [14295] = 1 }
+local areaNames
+local function AreaChannel(id)
+  if id == nil or (issecretvalue and issecretvalue(id)) then return false end
+  local school = AREA_CHANNEL[id]
+  if not school then
+    -- WoW: Forever can give a spell its own id: match it by name (in the client's language)
+    if not areaNames then
+      areaNames = {}
+      for sid, sc in pairs(AREA_CHANNEL) do
+        local n
+        pcall(function() n = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(sid)) or (GetSpellInfo and GetSpellInfo(sid)) end)
+        if type(n) == "string" and n ~= "" then areaNames[n] = sc end
+      end
+    end
+    local n
+    pcall(function() n = (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)) or (GetSpellInfo and GetSpellInfo(id)) end)
+    if type(n) == "string" and not (issecretvalue and issecretvalue(n)) then school = areaNames[n] end
+  end
+  if not school then return false end
+  return true, school == 1
+end
 local function OnCast(unit, id)
   if id == nil or (issecretvalue and issecretvalue(id)) then return end
   local now = GetTime()
@@ -637,6 +663,13 @@ local function Claim(guid, onTarget, school, t)
   local physical = school == 1 or school == nil
   if channel and t <= channel.stop + 1 and not physical and guid == channel.guid and SchoolFits(channel, school) then
     return true
+  end
+  -- (1.4.22) an area channel (Blizzard, Rain of Fire, Hurricane, Volley) lands on every mob in it, not just your
+  -- target: one tick of its school on each mob, about once a second, is yours
+  if channel and channel.area and t <= channel.stop + 1.2 and SchoolFits(channel, school) and (not physical or channel.physical) then
+    local key = guid or "?"
+    local last = channel.hit[key]
+    if not last or t - last >= 0.6 then channel.hit[key] = t; seen.areaClaims = (seen.areaClaims or 0) + 1; return true end
   end
   -- 1) a spell from this very instant (Sinister Strike, Arcane Explosion)
   for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, true) then if physical and casts[i].auto then lastAuto = t end return true end end
@@ -738,7 +771,8 @@ feed:SetScript("OnEvent", function(_, e, unit, a, b, c, d)
     local desc, at
     pcall(function() desc = C_Spell.GetSpellDescription(b) end)
     pcall(function() at = UnitGUID("target") end)
-    channel = { stop = math.huge, schools = Schools(desc), guid = at }
+    channel = { stop = math.huge, schools = Schools(desc), guid = at, hit = {} }
+    pcall(function() channel.area, channel.physical = AreaChannel(b) end)
     return
   elseif e == "UNIT_SPELLCAST_CHANNEL_STOP" then
     if channel then channel.stop = GetTime() end
@@ -1010,6 +1044,7 @@ ns.HelpConfig = {
       get = function() return DB.pet and true or false end, set = function(v) DB.pet = v end },
   },
   notes = {
+    { v = "1.4.22", "Blizzard, Rain of Fire, Hurricane and Volley show their numbers on every mob they hit (keep enemy nameplates on), not just your target. Thanks wrik for the report" },
     { v = "1.4.21", "No more fake pet crits when a fight ends: the damage meter catches up after the last hit, and that jump used to show as a big pet crit. Pet numbers now only show while you're in combat" },
     { v = "1.4.20", "Your pet's numbers, take three: WoW: Forever puts your pet's hits in your own line of the damage meter without saying they're the pet's, so Crit Numbers now knows them by name from your pet's spellbook (Claw, Bite and the rest)" },
     { v = "1.4.19", "Your pet's numbers, take two: the damage meter lists each pet ability once per mob it hit, and when the pet shares a line with you only its part counts. Those are added up now, so each pet hit shows once at its real size" },
@@ -1124,7 +1159,7 @@ SlashCmdList.CRITSOUNDS = function(msg)
     print("  last crit: " .. tostring(seen.last))
     print("  chat lines read " .. (seen.lines or 0) .. ", unreadable " .. (seen.secret or 0) .. ", combat log tab " ..
       ((ChatFrame2 and ChatFrame2.IsShown and "found") or "missing") .. ", crits from chat " .. (seen.chat or 0))
-    print("  target feed: events " .. (seen.uc or 0) .. ", from nameplates " .. (seen.plates or 0) .. ", crits " .. (seen.ucCrits or 0) .. ", hidden " .. (seen.ucHidden or 0) .. ", yours on shared mobs " .. (seen.claimed or 0) .. ", not yours " .. (seen.notMine or 0))
+    print("  target feed: events " .. (seen.uc or 0) .. ", from nameplates " .. (seen.plates or 0) .. ", crits " .. (seen.ucCrits or 0) .. ", hidden " .. (seen.ucHidden or 0) .. ", yours on shared mobs " .. (seen.claimed or 0) .. ", not yours " .. (seen.notMine or 0) .. ", area channel ticks " .. (seen.areaClaims or 0))
     print("  last combat line: " .. tostring(sample))
     print("  pet numbers from the damage meter: " .. petMeter.shown .. ", pet crits " .. petMeter.crits)
     local names = {}
