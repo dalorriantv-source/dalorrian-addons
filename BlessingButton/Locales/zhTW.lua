@@ -152,4 +152,7 @@ ns.LOCALES.zhTW = function() return {
   ["No more false \"Aspect of the Hawk\" (or other self buff) prompts in boss fights: when the game hides your buffs from addons, they count as on, and self-buff reminders wait until the boss fight is over"] = "首領戰中不再誤報\"雄鷹守護\"（或其他自身增益）：當遊戲對插件隱藏你的增益時，視為已開啟，自身增益提醒會等到首領戰結束",
   ["Buff My Target"] = "增益我的目標",
   ["New setting, Buff My Target (off by default): turn it on and target a friendly player who isn't in your group, and the button buffs them too, so you can hand out buffs out in the world. Thanks prickikorven for the idea"] = "新設定「增益我的目標」（預設關閉）：開啟後選取一名不在你隊伍中的友方玩家，按鈕也會為其施加增益，方便在野外替路人加增益。感謝 prickikorven 的建議",
+  ["after combat"] = "戰鬥後",
+  ["In combat the button no longer keeps asking for a buff you just cast: the game locks it for the whole fight, so once that buff is on it greys out and says after combat, then moves on when the fight ends"] = "戰鬥中按鈕不會再要求你剛施放過的增益：遊戲會在整場戰鬥中鎖定按鈕，所以增益生效後按鈕會變灰並顯示戰鬥後，戰鬥結束後再繼續",
+  ["No more getting stuck on one player: if the game says a more powerful spell is already active (often another paladin's blessing), that player is skipped for a minute. Another paladin's copy of your blessing, or a Greater Blessing, now counts as on"] = "不會再卡在同一個玩家身上：如果遊戲提示已有更強大的法術生效（通常是另一個聖騎士的祝福），該玩家會被跳過一分鐘。其他聖騎士的同種祝福或強效祝福現在也算已生效",
 } end

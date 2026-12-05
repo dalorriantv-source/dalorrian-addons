@@ -68,9 +68,9 @@ end
 ---------------------------------------------------------------------------
 -- pp = PallyPower's number for the blessing, so its assignments can be read
 local BLESS = {
-  kings  = { id = 20217, pp = 3, level = 20 },
-  might  = { id = 19740, pp = 2, level = 4 },
-  wisdom = { id = 19742, pp = 1, level = 14 },
+  kings  = { id = 20217, pp = 3, level = 20, greater = 25898 },
+  might  = { id = 19740, pp = 2, level = 4, greater = 25782 },
+  wisdom = { id = 19742, pp = 1, level = 14, greater = 25894 },
 }
 local FROM_PP = { [1] = "wisdom", [2] = "might", [3] = "kings" }
 local FURY = 25780
@@ -365,6 +365,10 @@ end
 ---------------------------------------------------------------------------
 local nextCast   -- { spell, unit, icon, who, key }
 local waiting = { total = 0, far = 0 }
+-- (1.3.5) "A more powerful spell is already active": the game won't let your buff land on that player (often
+-- another paladin's blessing). They're skipped for a minute instead of the button asking for them over and over.
+local skip, lastPress = {}, nil
+local function Skipped(who, spell) local t = who and spell and skip[who .. "|" .. spell]; return t and t > GetTime() end
 
 local function InRange(spell, unit)
   if UnitIsUnit(unit, "player") then return true end
@@ -493,7 +497,7 @@ local function BuffPick(class)
   local now, best, bestLeft = GetTime(), nil, nil
   local function Consider(spellId, unit, key, left)
     local spell = SpellName(spellId)
-    if not spell then return end
+    if not spell or Skipped(key, spell) then return end
     if InRange(spell, unit) then
       waiting.total = waiting.total + 1
       if not bestLeft or left < bestLeft then best, bestLeft = { spell = spell, unit = unit, icon = SpellIcon(spellId), who = key }, left end
@@ -554,7 +558,7 @@ local function TargetPick(class)
   end
   for _, id in ipairs(ids) do
     local spell = SpellName(id)
-    if spell and InRange(spell, u) then
+    if spell and not Skipped(UnitName(u), spell) and InRange(spell, u) then
       nextCast = { spell = spell, unit = u, icon = SpellIcon(id), who = UnitName(u) }
       waiting.total = 1
       return true
@@ -606,9 +610,12 @@ local function Pick()
     if b and Ready(m.unit) then
       local id = BLESS[b].id
       local e = AuraEnd(m.unit, id, true)
+      -- (1.3.5) the same blessing from another paladin (or a Greater Blessing) is on them: yours can't go on top
+      if e == nil then e = AuraEnd(m.unit, id) end
+      if e == nil and BLESS[b].greater then e = AuraEnd(m.unit, BLESS[b].greater) end
       local left = (e == nil and -1) or (e == 0 and math.huge) or (e - now)
-      if left < (DB.refresh or 300) then
-        local spell = SpellName(id)
+      local spell = SpellName(id)
+      if left < (DB.refresh or 300) and not Skipped(m.key, spell) then
         if InRange(spell, m.unit) then
           waiting.total = waiting.total + 1
           if not bestLeft or left < bestLeft then best, bestLeft = { spell = spell, unit = m.unit, icon = SpellIcon(id), who = m.key, b = b }, left end
@@ -703,13 +710,34 @@ local function Refresh()
   if GridPaint then GridPaint() end
 end
 
+-- (1.3.5) in combat the game locks the button on the buff it had when the fight started. Once that buff is on
+-- (you cast it, or it's there now), the button greys out and says so, instead of asking for it again.
+local function HasNamed(unit, name)
+  if not (unit and name and RAW_AURAS and RAW_AURAS.GetAuraDataBySpellName) then return false end
+  local ok, a = pcall(RAW_AURAS.GetAuraDataBySpellName, unit, name, "HELPFUL")
+  return ok and a ~= nil and not issecret(a)
+end
+local function CombatPaint()
+  if not (nextCast and btn:IsShown()) then return end
+  if not nextCast.done and HasNamed(nextCast.unit, nextCast.spell) then nextCast.done = true end
+  if not nextCast.done then return end
+  btn.icon:SetDesaturated(true)
+  btn.count:SetText("")
+  btn.who:SetText(Tr("after combat"))
+  btn.who:SetTextColor(0.6, 0.6, 0.6)
+  btn:SetBackdropBorderColor(0, 0, 0, 1)
+end
+
 -- each press: make sure it casts what's needed right now (only possible out of combat)
 btn:SetScript("PreClick", function(_, button)
   if button ~= "RightButton" and not IsShiftKeyDown() and not InCombatLockdown() then Pick(); SetCast() end
 end)
 btn:SetScript("PostClick", function(_, button)
   if button == "RightButton" then if ns.OpenHelp then ns.OpenHelp() end
-  else scanDirty = true end
+  else
+    scanDirty = true
+    if nextCast then lastPress = { who = nextCast.who, spell = nextCast.spell, t = GetTime() } end
+  end
 end)
 btn:SetScript("OnDragStart", function(self) if IsShiftKeyDown() and not InCombatLockdown() then moving = true; self:StartMoving() end end)
 btn:SetScript("OnDragStop", function(self)
@@ -1126,7 +1154,7 @@ local function Reg(e) pcall(ev.RegisterEvent, ev, e) end
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED",
   "UNIT_AURA", "UNIT_SPELLCAST_SUCCEEDED", "SPELLS_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ROLES_ASSIGNED",
   "CHAT_MSG_ADDON", "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "UNIT_DISPLAYPOWER", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-  "INSPECT_READY", "PLAYER_TARGET_CHANGED" }) do Reg(e) end
+  "INSPECT_READY", "PLAYER_TARGET_CHANGED", "PLAYER_REGEN_DISABLED", "UI_ERROR_MESSAGE" }) do Reg(e) end
 
 ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4)
   if AnySecret(a1, a2, a3, a4) then return end   -- (Forever) a hidden value: nothing to do with it
@@ -1170,7 +1198,22 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4)
   elseif e == "PLAYER_TARGET_CHANGED" then
     if DB.targetBuff then scanDirty = true end
   elseif e == "UNIT_SPELLCAST_SUCCEEDED" then
-    if a1 == "player" then scanDirty = true end
+    if a1 == "player" then
+      scanDirty = true
+      lastPress = nil
+      -- (1.3.5) cast in combat: the button can't move on until the fight ends, so it greys out
+      if InCombatLockdown() and nextCast and a3 and SpellName(a3) == nextCast.spell then nextCast.done = true; CombatPaint() end
+    end
+  elseif e == "PLAYER_REGEN_DISABLED" then
+    Refresh()   -- (1.3.5) the last moment the button can change before the fight locks it
+  elseif e == "UI_ERROR_MESSAGE" then
+    -- (1.3.5) "A more powerful spell is already active" right after a press: skip that player for a minute
+    local bounced = SPELL_FAILED_AURA_BOUNCED or "A more powerful spell is already active"
+    if lastPress and a2 == bounced and GetTime() - lastPress.t < 1.5 then
+      skip[(lastPress.who or "?") .. "|" .. lastPress.spell] = GetTime() + 60
+      lastPress = nil
+      scanDirty = true
+    end
   elseif e == "UNIT_DISPLAYPOWER" then
     if a1 and a1 ~= "player" and UnitClass(a1) and select(2, UnitClass(a1)) == "DRUID" then planDirty = true end
   elseif e == "INSPECT_READY" then
@@ -1191,7 +1234,7 @@ ev:SetScript("OnUpdate", function(_, dt)
   tick = tick + dt
   if (planDirty or scanDirty) and tick > 0.5 or tick > 2 then
     tick = 0
-    Refresh()
+    if InCombatLockdown() then CombatPaint() else Refresh() end
   end
 end)
 
@@ -1243,6 +1286,7 @@ ns.HelpConfig = {
       set = function() DB.point, DB.rel, DB.x, DB.y = nil, nil, nil, nil; Place() end },
   },
   notes = {
+    { v = "1.3.5", "In combat the button no longer keeps asking for a buff you just cast: the game locks it for the whole fight, so once that buff is on it greys out and says after combat, then moves on when the fight ends", "No more getting stuck on one player: if the game says a more powerful spell is already active (often another paladin's blessing), that player is skipped for a minute. Another paladin's copy of your blessing, or a Greater Blessing, now counts as on" },
     { v = "1.3.4", "New setting, Buff My Target (off by default): turn it on and target a friendly player who isn't in your group, and the button buffs them too, so you can hand out buffs out in the world. Thanks prickikorven for the idea" },
     { v = "1.3.3", "No more false \"Aspect of the Hawk\" (or other self buff) prompts in boss fights: when the game hides your buffs from addons, they count as on, and self-buff reminders wait until the boss fight is over" },
     { v = "1.3.2", "New paladin setting, My Role: Auto (from your talents, as before), Healer, Tank or Retribution. Pick Retribution and you get Might and Kings instead of Wisdom, and other paladins using the addon plan for it too" },
