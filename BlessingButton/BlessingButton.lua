@@ -710,22 +710,12 @@ local function Refresh()
   if GridPaint then GridPaint() end
 end
 
--- (1.3.5) in combat the game locks the button on the buff it had when the fight started. Once that buff is on
--- (you cast it, or it's there now), the button greys out and says so, instead of asking for it again.
-local function HasNamed(unit, name)
-  if not (unit and name and RAW_AURAS and RAW_AURAS.GetAuraDataBySpellName) then return false end
-  local ok, a = pcall(RAW_AURAS.GetAuraDataBySpellName, unit, name, "HELPFUL")
-  return ok and a ~= nil and not issecret(a)
-end
-local function CombatPaint()
-  if not (nextCast and btn:IsShown()) then return end
-  if not nextCast.done and HasNamed(nextCast.unit, nextCast.spell) then nextCast.done = true end
-  if not nextCast.done then return end
-  btn.icon:SetDesaturated(true)
-  btn.count:SetText("")
-  btn.who:SetText(Tr("after combat"))
-  btn.who:SetTextColor(0.6, 0.6, 0.6)
-  btn:SetBackdropBorderColor(0, 0, 0, 1)
+-- (1.3.6) no buffing in combat, ever: as a fight starts (the last moment the game lets the button change) it's
+-- hidden and switched off, so a key bound to it does nothing either. After the fight it comes back.
+local function CombatOff()
+  if InCombatLockdown() then return end
+  btn:SetAttribute("type", nil)
+  btn:Hide()
 end
 
 -- each press: make sure it casts what's needed right now (only possible out of combat)
@@ -1201,11 +1191,9 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4)
     if a1 == "player" then
       scanDirty = true
       lastPress = nil
-      -- (1.3.5) cast in combat: the button can't move on until the fight ends, so it greys out
-      if InCombatLockdown() and nextCast and a3 and SpellName(a3) == nextCast.spell then nextCast.done = true; CombatPaint() end
     end
   elseif e == "PLAYER_REGEN_DISABLED" then
-    Refresh()   -- (1.3.5) the last moment the button can change before the fight locks it
+    CombatOff()   -- (1.3.6) the last moment the button can change before the fight locks it: no casting in combat
   elseif e == "UI_ERROR_MESSAGE" then
     -- (1.3.5) "A more powerful spell is already active" right after a press: skip that player for a minute
     local bounced = SPELL_FAILED_AURA_BOUNCED or "A more powerful spell is already active"
@@ -1234,7 +1222,7 @@ ev:SetScript("OnUpdate", function(_, dt)
   tick = tick + dt
   if (planDirty or scanDirty) and tick > 0.5 or tick > 2 then
     tick = 0
-    if InCombatLockdown() then CombatPaint() else Refresh() end
+    if not InCombatLockdown() then Refresh() end   -- Refresh brings the button and its cast back after the fight
   end
 end)
 
@@ -1286,6 +1274,7 @@ ns.HelpConfig = {
       set = function() DB.point, DB.rel, DB.x, DB.y = nil, nil, nil, nil; Place() end },
   },
   notes = {
+    { v = "1.3.6", "No buffing in combat at all: the button hides when a fight starts (a key bound to it does nothing either) and comes back when the fight ends" },
     { v = "1.3.5", "In combat the button no longer keeps asking for a buff you just cast: the game locks it for the whole fight, so once that buff is on it greys out and says after combat, then moves on when the fight ends", "No more getting stuck on one player: if the game says a more powerful spell is already active (often another paladin's blessing), that player is skipped for a minute. Another paladin's copy of your blessing, or a Greater Blessing, now counts as on" },
     { v = "1.3.4", "New setting, Buff My Target (off by default): turn it on and target a friendly player who isn't in your group, and the button buffs them too, so you can hand out buffs out in the world. Thanks prickikorven for the idea" },
     { v = "1.3.3", "No more false \"Aspect of the Hawk\" (or other self buff) prompts in boss fights: when the game hides your buffs from addons, they count as on, and self-buff reminders wait until the boss fight is over" },

@@ -154,4 +154,5 @@ ns.LOCALES.zhCN = function() return {
   ["after combat"] = "战斗后",
   ["In combat the button no longer keeps asking for a buff you just cast: the game locks it for the whole fight, so once that buff is on it greys out and says after combat, then moves on when the fight ends"] = "战斗中按钮不会再要求你刚施放过的增益：游戏会在整场战斗中锁定按钮，所以增益生效后按钮会变灰并显示战斗后，战斗结束后再继续",
   ["No more getting stuck on one player: if the game says a more powerful spell is already active (often another paladin's blessing), that player is skipped for a minute. Another paladin's copy of your blessing, or a Greater Blessing, now counts as on"] = "不会再卡在同一个玩家身上：如果游戏提示已有更强大的法术生效（通常是另一个圣骑士的祝福），该玩家会被跳过一分钟。其他圣骑士的同种祝福或强效祝福现在也算已生效",
+  ["No buffing in combat at all: the button hides when a fight starts (a key bound to it does nothing either) and comes back when the fight ends"] = "战斗中不再施放增益：战斗开始时按钮会隐藏（绑定的按键也无效），战斗结束后恢复",
 } end

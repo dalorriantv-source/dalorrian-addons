@@ -155,4 +155,5 @@ ns.LOCALES.koKR = function() return {
   ["after combat"] = "전투 후",
   ["In combat the button no longer keeps asking for a buff you just cast: the game locks it for the whole fight, so once that buff is on it greys out and says after combat, then moves on when the fight ends"] = "전투 중에 방금 건 버프를 다시 요청하지 않습니다: 게임이 전투 내내 버튼을 잠그기 때문에, 버프가 걸리면 회색으로 바뀌고 전투 후라고 표시한 뒤 전투가 끝나면 다음으로 넘어갑니다",
   ["No more getting stuck on one player: if the game says a more powerful spell is already active (often another paladin's blessing), that player is skipped for a minute. Another paladin's copy of your blessing, or a Greater Blessing, now counts as on"] = "한 플레이어에 멈춰 있지 않습니다: 게임이 더 강력한 주문이 이미 걸려 있다고 하면(주로 다른 성기사의 축복) 그 플레이어는 1분 동안 건너뜁니다. 다른 성기사의 같은 축복이나 상급 축복도 이제 걸린 것으로 칩니다",
+  ["No buffing in combat at all: the button hides when a fight starts (a key bound to it does nothing either) and comes back when the fight ends"] = "전투 중에는 버프를 아예 걸지 않습니다: 전투가 시작되면 버튼이 숨겨지고(지정한 키도 작동하지 않음) 전투가 끝나면 돌아옵니다",
 } end
