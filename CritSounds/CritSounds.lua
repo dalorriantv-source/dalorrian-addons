@@ -572,6 +572,32 @@ local function AreaChannel(id)
   if not school then return false end
   return true, school == 1
 end
+-- (1.4.23) what you're channeling right now, straight from the game (by id, then by name); a channel the game
+-- won't name at all counts as an area channel for its magic ticks. seen.chan is the /crits debug line.
+local function LiveChannel()
+  if not channel or channel.area or channel.live then return end
+  local name, id
+  pcall(function()
+    local r = { UnitChannelInfo("player") }
+    name, id = r[1], r[8]
+  end)
+  local nameOK = type(name) == "string" and not (issecretvalue and issecretvalue(name))
+  local idOK = id ~= nil and not (issecretvalue and issecretvalue(id))
+  local area, phys = false, false
+  if idOK then area, phys = AreaChannel(id) end
+  if not area and nameOK then
+    AreaChannel(-1)   -- builds the name list
+    local sc = areaNames and areaNames[name]
+    if sc then area, phys = true, sc == 1 end
+  end
+  if area then
+    channel.area, channel.physical, channel.how = true, phys, "live"
+  elseif not nameOK and not idOK and (name ~= nil or channel.hidden) then
+    channel.area, channel.physical, channel.how = true, false, "hidden"   -- the game won't say: magic ticks count
+  end
+  if area or nameOK or idOK or channel.area then channel.live = true end   -- an answer: no need to ask again
+  seen.chan = (nameOK and name or "hidden") .. ", area " .. (channel.area and ("yes (" .. channel.how .. ")") or "no")
+end
 local function OnCast(unit, id)
   if id == nil or (issecretvalue and issecretvalue(id)) then return end
   local now = GetTime()
@@ -661,13 +687,19 @@ local function AutoOn()
 end
 local function Claim(guid, onTarget, school, t)
   local physical = school == 1 or school == nil
-  if channel and t <= channel.stop + 1 and not physical and guid == channel.guid and SchoolFits(channel, school) then
+  -- (1.4.23) a hidden mob id (Forever hides them in some fights) can't be compared: that error used to end this
+  -- whole check, so channel ticks were never yours
+  local plain = guid ~= nil and not (issecretvalue and issecretvalue(guid))
+  if channel and t <= channel.stop + 1 and not physical and plain and channel.guid and guid == channel.guid and SchoolFits(channel, school) then
     return true
   end
   -- (1.4.22) an area channel (Blizzard, Rain of Fire, Hurricane, Volley) lands on every mob in it, not just your
   -- target: one tick of its school on each mob, about once a second, is yours
+  -- (1.4.23) not known at the start? Ask the game what you're channeling right now; and when it won't say at all,
+  -- a magic channel's ticks count the same way
+  if channel and not channel.area and t <= channel.stop + 1.2 then pcall(LiveChannel) end
   if channel and channel.area and t <= channel.stop + 1.2 and SchoolFits(channel, school) and (not physical or channel.physical) then
-    local key = guid or "?"
+    local key = plain and guid or ("?" .. tostring(t))
     local last = channel.hit[key]
     if not last or t - last >= 0.6 then channel.hit[key] = t; seen.areaClaims = (seen.areaClaims or 0) + 1; return true end
   end
@@ -768,11 +800,17 @@ feed:SetScript("OnEvent", function(_, e, unit, a, b, c, d)
     pcall(OnCast, unit, b)   -- unit, cast, spell
     return
   elseif e == "UNIT_SPELLCAST_CHANNEL_START" then
+    -- (1.4.23) every read here is guarded: a hidden spell text or target used to stop the channel being noted at all
     local desc, at
     pcall(function() desc = C_Spell.GetSpellDescription(b) end)
+    if issecretvalue(desc) then desc = nil end
     pcall(function() at = UnitGUID("target") end)
-    channel = { stop = math.huge, schools = Schools(desc), guid = at, hit = {} }
+    if issecretvalue(at) then at = nil end
+    local schools = {}
+    pcall(function() schools = Schools(desc) end)
+    channel = { stop = math.huge, schools = schools, guid = at, hit = {}, hidden = issecretvalue(b) or b == nil }
     pcall(function() channel.area, channel.physical = AreaChannel(b) end)
+    if channel.area then channel.how = "id"; seen.chan = "by id, area yes" else pcall(LiveChannel) end
     return
   elseif e == "UNIT_SPELLCAST_CHANNEL_STOP" then
     if channel then channel.stop = GetTime() end
@@ -1044,6 +1082,7 @@ ns.HelpConfig = {
       get = function() return DB.pet and true or false end, set = function(v) DB.pet = v end },
   },
   notes = {
+    { v = "1.4.23", "Blizzard, Rain of Fire, Hurricane and Volley in a group, second try: the game hiding the spell or your target no longer stops the channel being noticed, it's also checked by what you're channeling right now, and a channel the game won't name at all counts too. /crits debug shows the last channel it saw. Thanks wrik for the debug" },
     { v = "1.4.22", "Blizzard, Rain of Fire, Hurricane and Volley show their numbers on every mob they hit (keep enemy nameplates on), not just your target. Thanks wrik for the report" },
     { v = "1.4.21", "No more fake pet crits when a fight ends: the damage meter catches up after the last hit, and that jump used to show as a big pet crit. Pet numbers now only show while you're in combat" },
     { v = "1.4.20", "Your pet's numbers, take three: WoW: Forever puts your pet's hits in your own line of the damage meter without saying they're the pet's, so Crit Numbers now knows them by name from your pet's spellbook (Claw, Bite and the rest)" },
@@ -1160,6 +1199,7 @@ SlashCmdList.CRITSOUNDS = function(msg)
     print("  chat lines read " .. (seen.lines or 0) .. ", unreadable " .. (seen.secret or 0) .. ", combat log tab " ..
       ((ChatFrame2 and ChatFrame2.IsShown and "found") or "missing") .. ", crits from chat " .. (seen.chat or 0))
     print("  target feed: events " .. (seen.uc or 0) .. ", from nameplates " .. (seen.plates or 0) .. ", crits " .. (seen.ucCrits or 0) .. ", hidden " .. (seen.ucHidden or 0) .. ", yours on shared mobs " .. (seen.claimed or 0) .. ", not yours " .. (seen.notMine or 0) .. ", area channel ticks " .. (seen.areaClaims or 0))
+    print("  last channel: " .. (seen.chan or "none yet"))
     print("  last combat line: " .. tostring(sample))
     print("  pet numbers from the damage meter: " .. petMeter.shown .. ", pet crits " .. petMeter.crits)
     local names = {}
