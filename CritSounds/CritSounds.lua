@@ -598,6 +598,21 @@ local function LiveChannel()
   if area or nameOK or idOK or channel.area then channel.live = true end   -- an answer: no need to ask again
   seen.chan = (nameOK and name or "hidden") .. ", area " .. (channel.area and ("yes (" .. channel.how .. ")") or "no")
 end
+local PHYS_RANGED = { HUNTER = true, WARRIOR = true, ROGUE = true }
+local lastSwingAt = 0
+-- (1.4.24) are you close enough to your target to be hitting it? (Attack's own range; when the game won't say,
+-- only if you really swung in the last few seconds)
+local function InMelee()
+  local r
+  pcall(function()
+    if C_Spell and C_Spell.IsSpellInRange then r = C_Spell.IsSpellInRange(6603, "target") end
+    if r == nil and IsSpellInRange and GetSpellInfo then r = IsSpellInRange(GetSpellInfo(6603), "target") end
+  end)
+  if issecretvalue and issecretvalue(r) then r = nil end
+  if r == true or r == 1 then return true end
+  if r == false or r == 0 then return false end
+  return GetTime() - lastSwingAt < 4
+end
 local function OnCast(unit, id)
   if id == nil or (issecretvalue and issecretvalue(id)) then return end
   local now = GetTime()
@@ -614,7 +629,14 @@ local function OnCast(unit, id)
   if area and not next(schools) then return end
   local at
   if not area then pcall(function() at = UnitGUID(unit == "pet" and "pettarget" or "target") end) end
-  casts[#casts + 1] = { t = now, guid = at, schools = schools, ranged = ranged, area = area, hit = {} }
+  if issecretvalue and issecretvalue(at) then at = nil end
+  -- (1.4.24) a ranged spell from a class with no ranged weapon attacks (a druid's Wrath, a priest's Smite) never owns
+  -- a physical hit: that was a party hunter's crit showing up as yours when the spell's school was hidden
+  local cls
+  pcall(function() cls = select(2, UnitClass("player")) end)
+  if issecretvalue and issecretvalue(cls) then cls = nil end
+  local magicOnly = ranged and unit ~= "pet" and cls ~= nil and not PHYS_RANGED[cls]
+  casts[#casts + 1] = { t = now, guid = at, schools = schools, ranged = ranged, area = area, hit = {}, magicOnly = magicOnly }
 end
 local function OnRangedSwing()
   local now = GetTime()
@@ -642,6 +664,7 @@ local function OnSwing(...)
   local now = GetTime()
   Prune(swings, now, 1.5)
   swings[#swings + 1] = { t = now }
+  lastSwingAt = now
 end
 local function CastOwns(c, guid, physical, school, t, sameOnly)
   local age = t - c.t
@@ -650,6 +673,7 @@ local function CastOwns(c, guid, physical, school, t, sameOnly)
   if sameOnly and not same then return false end
   if not same and age > (c.ranged and 3 or 0.4) then return false end
   if not SchoolFits(c, school) then return false end
+  if physical and c.magicOnly then return false end   -- (1.4.24)
   local key = guid or "?"
   if c.hit[key] then return false end
   if c.area then
@@ -677,7 +701,7 @@ local function AutoOn()
   if on(cur, 6603) then   -- Auto Attack
     local speed = 2
     pcall(function() local s1 = UnitAttackSpeed("player"); if type(s1) == "number" and s1 > 0.5 then speed = s1 end end)
-    return speed
+    return speed, true
   end
   if on(rep, 75) then     -- Auto Shot (a wand's Shoot isn't physical, so it never comes here)
     local speed = 2.8
@@ -718,7 +742,11 @@ local function Claim(guid, onTarget, school, t)
   for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, false) then if physical and casts[i].auto then lastAuto = t end return true end end
   -- 4) (1.4.14) in dungeons the game doesn't report every swing: while your auto attack is on, one physical hit
   -- on your target per swing of your weapon is taken as yours (never more than one a swing, counting the ones above)
-  local speed = onTarget and physical and AutoOn()
+  -- (1.4.24) only when you're actually in melee range: a caster with auto attack left on, standing back, used to
+  -- get one of a party member's hits per swing (with the crit sound)
+  local speed, melee = nil, nil
+  if onTarget and physical then speed, melee = AutoOn() end
+  if speed and melee and not InMelee() then speed = nil; seen.notMelee = (seen.notMelee or 0) + 1 end
   if speed then
     if t - lastAuto >= speed * 0.8 then lastAuto = t; seen.autoClaims = (seen.autoClaims or 0) + 1; return true end
   end
@@ -1082,6 +1110,7 @@ ns.HelpConfig = {
       get = function() return DB.pet and true or false end, set = function(v) DB.pet = v end },
   },
   notes = {
+    { v = "1.4.24", "Groups: party members' hits no longer show as yours. A caster with auto attack left on (standing back and casting) was getting a party member's melee or ranged hit, crit sound and all, and a ranged spell like Wrath could take a hunter's crit when the game hid the spell's school. Thanks AvistoGaming for the report" },
     { v = "1.4.23", "Blizzard, Rain of Fire, Hurricane and Volley in a group, second try: the game hiding the spell or your target no longer stops the channel being noticed, it's also checked by what you're channeling right now, and a channel the game won't name at all counts too. /crits debug shows the last channel it saw. Thanks wrik for the debug" },
     { v = "1.4.22", "Blizzard, Rain of Fire, Hurricane and Volley show their numbers on every mob they hit (keep enemy nameplates on), not just your target. Thanks wrik for the report" },
     { v = "1.4.21", "No more fake pet crits when a fight ends: the damage meter catches up after the last hit, and that jump used to show as a big pet crit. Pet numbers now only show while you're in combat" },
@@ -1218,7 +1247,7 @@ SlashCmdList.CRITSOUNDS = function(msg)
     print("  your meter line: " .. (#names > 0 and table.concat(names, ", ") or "nothing"))
     print("  pet spellbook: " .. (#bk > 0 and table.concat(bk, ", ") or "nothing"))
     print("  pet meter: " .. tostring(petMeter.why or "not checked yet") .. "  (hidden ID " .. (petMeter.hiddenID or 0) .. ", hidden line " .. (petMeter.hidden or 0) .. ", hidden numbers " .. (petMeter.hiddenNum or 0) .. ")")
-    print("  your swings seen " .. (seen.swings or 0) .. " (kind hidden " .. (seen.swingHidden or 0) .. "), auto attack hits taken " .. (seen.autoClaims or 0))
+    print("  your swings seen " .. (seen.swings or 0) .. " (kind hidden " .. (seen.swingHidden or 0) .. "), auto attack hits taken " .. (seen.autoClaims or 0) .. ", skipped (not in melee) " .. (seen.notMelee or 0))
     print("  on " .. tostring(not DB.off) .. ", sound " .. tostring(DB.sound) .. " (" .. (p and p.key or "no pack") .. "), numbers " ..
       tostring(DB.numbers) .. ", packs " .. #PACKS .. ", you " .. tostring(me))
     local get = (C_CVar and C_CVar.GetCVar) or GetCVar
