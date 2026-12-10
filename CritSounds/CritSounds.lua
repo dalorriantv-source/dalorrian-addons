@@ -544,6 +544,7 @@ end
 -- a spell that names a magic school can't own a hit of another one
 local function SchoolFits(c, school)
   if not next(c.schools) then return true end
+  if school == nil or (issecretvalue and issecretvalue(school)) then return true end   -- (1.4.25) hidden school: can't rule it out
   return c.schools[school] == true
 end
 -- (1.4.22) channels that rain on an area: every rank of Blizzard, Rain of Fire, Hurricane and Volley (physical)
@@ -636,7 +637,11 @@ local function OnCast(unit, id)
   pcall(function() cls = select(2, UnitClass("player")) end)
   if issecretvalue and issecretvalue(cls) then cls = nil end
   local magicOnly = ranged and unit ~= "pet" and cls ~= nil and not PHYS_RANGED[cls]
-  casts[#casts + 1] = { t = now, guid = at, schools = schools, ranged = ranged, area = area, hit = {}, magicOnly = magicOnly }
+  -- (1.4.25) a wand's Shoot: its hits are magic, but in dungeons the game can hide the school (so they look
+  -- physical). It's your auto attack, never a spell that should turn those hits away
+  local wand = id == 5019
+  if wand then magicOnly = false; seen.wandShots = (seen.wandShots or 0) + 1 end
+  casts[#casts + 1] = { t = now, guid = at, schools = schools, ranged = ranged, area = area, hit = {}, magicOnly = magicOnly, auto = wand or nil }
 end
 local function OnRangedSwing()
   local now = GetTime()
@@ -673,7 +678,9 @@ local function CastOwns(c, guid, physical, school, t, sameOnly)
   if sameOnly and not same then return false end
   if not same and age > (c.ranged and 3 or 0.4) then return false end
   if not SchoolFits(c, school) then return false end
-  if physical and c.magicOnly then return false end   -- (1.4.24)
+  -- (1.4.24) a caster's ranged spell never owns a physical hit. (1.4.25) only a hit the game says is physical:
+  -- in dungeons it often hides the school, and turning those away hid your own Smite and Mind Blast numbers
+  if school == 1 and c.magicOnly then return false end
   local key = guid or "?"
   if c.hit[key] then return false end
   if c.area then
@@ -703,10 +710,15 @@ local function AutoOn()
     pcall(function() local s1 = UnitAttackSpeed("player"); if type(s1) == "number" and s1 > 0.5 then speed = s1 end end)
     return speed, true
   end
-  if on(rep, 75) then     -- Auto Shot (a wand's Shoot isn't physical, so it never comes here)
+  if on(rep, 75) then     -- Auto Shot
     local speed = 2.8
     pcall(function() local s1 = UnitRangedDamage("player"); if type(s1) == "number" and s1 > 0.5 then speed = s1 end end)
     return speed
+  end
+  if on(rep, 5019) then   -- (1.4.25) a wand's Shoot: its hits are magic (or hidden), so it's checked for any school
+    local speed = 1.5
+    pcall(function() local s1 = UnitRangedDamage("player"); if type(s1) == "number" and s1 > 0.5 then speed = s1 end end)
+    return speed, false, true
   end
 end
 local function Claim(guid, onTarget, school, t)
@@ -728,7 +740,7 @@ local function Claim(guid, onTarget, school, t)
     if not last or t - last >= 0.6 then channel.hit[key] = t; seen.areaClaims = (seen.areaClaims or 0) + 1; return true end
   end
   -- 1) a spell from this very instant (Sinister Strike, Arcane Explosion)
-  for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, true) then if physical and casts[i].auto then lastAuto = t end return true end end
+  for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, true) then if casts[i].auto then lastAuto = t end return true end end
   -- 2) a melee swing
   if onTarget then
     for _, w in ipairs(swings) do
@@ -739,16 +751,21 @@ local function Claim(guid, onTarget, school, t)
     end
   end
   -- 3) a spell still on its way, newest first
-  for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, false) then if physical and casts[i].auto then lastAuto = t end return true end end
+  for i = #casts, 1, -1 do if CastOwns(casts[i], guid, physical, school, t, false) then if casts[i].auto then lastAuto = t end return true end end
   -- 4) (1.4.14) in dungeons the game doesn't report every swing: while your auto attack is on, one physical hit
   -- on your target per swing of your weapon is taken as yours (never more than one a swing, counting the ones above)
   -- (1.4.24) only when you're actually in melee range: a caster with auto attack left on, standing back, used to
   -- get one of a party member's hits per swing (with the crit sound)
-  local speed, melee = nil, nil
-  if onTarget and physical then speed, melee = AutoOn() end
+  -- (1.4.25) a wand counts too, for any school: in dungeons the game often doesn't report the shot at all,
+  -- so wand hits on your target were never yours and no numbers showed while wanding in a group
+  local speed, melee, isWand = nil, nil, false
+  if onTarget then
+    local s1, m1, wand = AutoOn()
+    if physical or wand then speed, melee, isWand = s1, m1, wand and true or false end
+  end
   if speed and melee and not InMelee() then speed = nil; seen.notMelee = (seen.notMelee or 0) + 1 end
   if speed then
-    if t - lastAuto >= speed * 0.8 then lastAuto = t; seen.autoClaims = (seen.autoClaims or 0) + 1; return true end
+    if t - lastAuto >= speed * 0.8 then lastAuto = t; seen.autoClaims = (seen.autoClaims or 0) + 1; if isWand then seen.wandClaims = (seen.wandClaims or 0) + 1 end; return true end
   end
   return false
 end
@@ -1110,6 +1127,7 @@ ns.HelpConfig = {
       get = function() return DB.pet and true or false end, set = function(v) DB.pet = v end },
   },
   notes = {
+    { v = "1.4.25", "Wands: your wand hits show again in dungeons and groups, crits and all. The game often hides the wand shot (and its damage school) there, so the hits on your target weren't counted as yours. Now while Shoot is on, one hit on your target per shot of your wand is yours", "Groups: your Smite, Mind Blast and other spells show again when the game hides their school (1.4.24 was turning those away along with a party member's physical hits)" },
     { v = "1.4.24", "Groups: party members' hits no longer show as yours. A caster with auto attack left on (standing back and casting) was getting a party member's melee or ranged hit, crit sound and all, and a ranged spell like Wrath could take a hunter's crit when the game hid the spell's school. Thanks AvistoGaming for the report" },
     { v = "1.4.23", "Blizzard, Rain of Fire, Hurricane and Volley in a group, second try: the game hiding the spell or your target no longer stops the channel being noticed, it's also checked by what you're channeling right now, and a channel the game won't name at all counts too. /crits debug shows the last channel it saw. Thanks wrik for the debug" },
     { v = "1.4.22", "Blizzard, Rain of Fire, Hurricane and Volley show their numbers on every mob they hit (keep enemy nameplates on), not just your target. Thanks wrik for the report" },
@@ -1248,6 +1266,7 @@ SlashCmdList.CRITSOUNDS = function(msg)
     print("  pet spellbook: " .. (#bk > 0 and table.concat(bk, ", ") or "nothing"))
     print("  pet meter: " .. tostring(petMeter.why or "not checked yet") .. "  (hidden ID " .. (petMeter.hiddenID or 0) .. ", hidden line " .. (petMeter.hidden or 0) .. ", hidden numbers " .. (petMeter.hiddenNum or 0) .. ")")
     print("  your swings seen " .. (seen.swings or 0) .. " (kind hidden " .. (seen.swingHidden or 0) .. "), auto attack hits taken " .. (seen.autoClaims or 0) .. ", skipped (not in melee) " .. (seen.notMelee or 0))
+    print("  wand: shots seen " .. (seen.wandShots or 0) .. ", wand hits taken " .. (seen.wandClaims or 0))
     print("  on " .. tostring(not DB.off) .. ", sound " .. tostring(DB.sound) .. " (" .. (p and p.key or "no pack") .. "), numbers " ..
       tostring(DB.numbers) .. ", packs " .. #PACKS .. ", you " .. tostring(me))
     local get = (C_CVar and C_CVar.GetCVar) or GetCVar
