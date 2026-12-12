@@ -129,4 +129,8 @@ ns.LOCALES.zhCN = function() return {
   ["Groups: party members' hits no longer show as yours. A caster with auto attack left on (standing back and casting) was getting a party member's melee or ranged hit, crit sound and all, and a ranged spell like Wrath could take a hunter's crit when the game hid the spell's school. Thanks AvistoGaming for the report"] = "小队：队友的伤害不再显示成你的。开着自动攻击、站在远处施法的施法者会拿到队友的近战或远程伤害（还带暴击音效），而当游戏隐藏法术系别时，愤怒这类远程法术也会拿走猎人的暴击。感谢 AvistoGaming 的反馈",
   ["Wands: your wand hits show again in dungeons and groups, crits and all. The game often hides the wand shot (and its damage school) there, so the hits on your target weren't counted as yours. Now while Shoot is on, one hit on your target per shot of your wand is yours"] = "魔杖：在地下城和队伍中，你的魔杖攻击（包括暴击）又会显示了。那里游戏经常隐藏魔杖射击（及其伤害类型），所以打在你目标上的伤害没被算作你的。现在开启射击时，魔杖每射一次，目标身上的一次伤害算你的",
   ["Groups: your Smite, Mind Blast and other spells show again when the game hides their school (1.4.24 was turning those away along with a party member's physical hits)"] = "队伍：游戏隐藏伤害类型时，你的惩击、心灵震爆等法术也会重新显示（1.4.24 会把它们和队友的物理伤害一起排除）",
+  ["Misses"] = "未命中",
+  ["Your misses show again: Miss, Dodge, Parry, Resist and the like pop up small and grey on the mob, the way the game shows them. They went missing because the game's own damage numbers (and its Miss text with them) are switched off while Crit Numbers draws your hits. New setting, Misses: Show (the default) or Hide"] = "你的未命中又会显示了：未命中、躲闪、招架、抵抗等会像游戏里一样以灰色小字出现在怪物身上。之前消失是因为 Crit Numbers 显示你的伤害时，游戏自带的伤害数字（连同未命中文字）被关掉了。新设置，未命中：显示（默认）或隐藏",
+  ["Show"] = "显示",
+  ["Hide"] = "隐藏",
 } end

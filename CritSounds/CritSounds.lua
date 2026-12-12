@@ -266,6 +266,30 @@ local function ShowSmall(amount, guid, school)
   f:SetScript("OnUpdate", Tick)
 end
 
+-- (1.4.26) a miss, dodge, parry and the like: the game's own word for it, small and grey. Switching the game's
+-- damage numbers off took its "Miss" text with them, so your misses showed nothing at all
+local MISSES = { MISS = true, DODGE = true, PARRY = true, BLOCK = true, RESIST = true, EVADE = true, IMMUNE = true, DEFLECT = true, ABSORB = true }
+local function ShowWord(action, guid)
+  if not holder:IsVisible() then return end
+  local word = (type(_G[action]) == "string" and _G[action] ~= "") and _G[action] or (action:sub(1, 1) .. action:sub(2):lower())
+  local okP, plate = pcall(PlateFor, guid)
+  if not okP then plate = nil end
+  local f = GetNum()
+  f.anchor = plate or holder
+  f.small = true
+  f.x = (math.random() * 2 - 1) * 26
+  f.y = plate and 0 or 120
+  f.text:SetFont(NUMFONT, DB.hitSize or 28, "OUTLINE")
+  f.text:SetTextColor(0.75, 0.75, 0.78)
+  if not pcall(f.text.SetText, f.text, word) then f:Hide(); f.small = nil; pool[#pool + 1] = f; return end
+  f.t = 0
+  live[f] = true
+  f:SetAlpha(1)
+  f:Show()
+  Tick(f, 0)
+  f:SetScript("OnUpdate", Tick)
+end
+
 -- (1.3.0) Crit Sounds draws every hit, so the game's own damage numbers are switched off (they'd show twice).
 -- Your old setting is kept and put back if you pick The Game's, or turn Crit Sounds or its numbers off.
 -- (1.4.5) in a group the game draws your normal hits (it only ever shows yours): Forever doesn't tell addons
@@ -777,7 +801,13 @@ local function OnUnitCombat(unit, action, flag, amount, school)
   if u ~= "target" then seen.plates = (seen.plates or 0) + 1 end
   local ok, hit, crit = pcall(function() return action == "WOUND", flag == "CRITICAL" end)
   if not ok then seen.ucHidden = (seen.ucHidden or 0) + 1 return end
-  if not hit then return end
+  -- (1.4.26) your misses show too (Misses setting, on by default like the game's own text)
+  local word
+  if not hit then
+    pcall(function() if MISSES[action] then word = action end end)
+    if not (word and Replacing() and not DB.noMiss) then return end
+    crit = false
+  end
   local okR, dup = pcall(Repeat, amount, flag, unit)
   if okR and dup then return end
   -- (1.4.5) only hits on a mob that only you (and your pet) are fighting count. Forever doesn't say who
@@ -793,7 +823,7 @@ local function OnUnitCombat(unit, action, flag, amount, school)
     -- (1.4.14) a quarter second: in dungeons your swing can be reported a moment after the hit it made
     C_Timer.After(0.25, function()
       local okC, mine = pcall(Claim, guid, u == "target", school, t)
-      if okC and mine then seen.claimed = (seen.claimed or 0) + 1; pcall(Mine, u, guid, crit, amount, school)
+      if okC and mine then seen.claimed = (seen.claimed or 0) + 1; pcall(Mine, u, guid, crit, amount, school, word)
       else seen.notMine = (seen.notMine or 0) + 1 end
     end)
   end
@@ -805,18 +835,19 @@ local function OnUnitCombat(unit, action, flag, amount, school)
       pcall(function() same = guid ~= nil and UnitGUID(u) == guid end)   -- a nameplate can belong to another mob by now
       if not same then return end
       local ok2, again = pcall(Whose, u, guid, true)
-      if ok2 and again == "yes" then pcall(Mine, u, guid, crit, amount, school)
+      if ok2 and again == "yes" then pcall(Mine, u, guid, crit, amount, school, word)
       elseif ok2 and again == "shared" then
         local okC, mine = pcall(Claim, guid, u == "target", school, t)
-        if okC and mine then seen.claimed = (seen.claimed or 0) + 1; pcall(Mine, u, guid, crit, amount, school)
+        if okC and mine then seen.claimed = (seen.claimed or 0) + 1; pcall(Mine, u, guid, crit, amount, school, word)
         else seen.notMine = (seen.notMine or 0) + 1 end
       else seen.notMine = (seen.notMine or 0) + 1 end
     end)
     return
   end
-  Mine(u, guid, crit, amount, school)
+  Mine(u, guid, crit, amount, school, word)
 end
-Mine = function(u, guid, crit, amount, school)
+Mine = function(u, guid, crit, amount, school, word)
+  if word then seen.misses = (seen.misses or 0) + 1; pcall(ShowWord, word, guid); return end
   if not crit then
     if Replacing() then
       pcall(ShowSmall, amount, guid, school)
@@ -1119,6 +1150,10 @@ ns.HelpConfig = {
     { label = "Pet Crit Color", cycle = true, choices = { { "Orange", "orange" }, { "Purple", "purple" }, { "Gold", "gold" },
       { "Cyan", "cyan" }, { "Red", "red" }, { "Pink", "pink" }, { "White", "white" }, { "Lime", "lime" } },
       get = function() return DB.petColor or "orange" end, set = function(v) DB.petColor = v; ShowNumber(math.random(200, 1200), false, nil, true) end },
+    -- (1.4.26) on by default: the game's own "Miss" went away with its damage numbers
+    { label = "Misses", choices = { { "Show", "show" }, { "Hide", "hide" } },
+      get = function() return DB.noMiss and "hide" or "show" end,
+      set = function(v) DB.noMiss = (v == "hide") or nil; if v == "show" then ShowWord("MISS") end end },
     { label = "Hit Number Size", choices = { { "Small", 22 }, { "Medium", 28 }, { "Large", 36 } },
       get = function() return DB.hitSize or 28 end, set = function(v) DB.hitSize = v; ShowSmall(math.random(40, 240), nil, 1) end },
     { label = "Heal Crits", choices = OnOff,
@@ -1127,6 +1162,7 @@ ns.HelpConfig = {
       get = function() return DB.pet and true or false end, set = function(v) DB.pet = v end },
   },
   notes = {
+    { v = "1.4.26", "Your misses show again: Miss, Dodge, Parry, Resist and the like pop up small and grey on the mob, the way the game shows them. They went missing because the game's own damage numbers (and its Miss text with them) are switched off while Crit Numbers draws your hits. New setting, Misses: Show (the default) or Hide" },
     { v = "1.4.25", "Wands: your wand hits show again in dungeons and groups, crits and all. The game often hides the wand shot (and its damage school) there, so the hits on your target weren't counted as yours. Now while Shoot is on, one hit on your target per shot of your wand is yours", "Groups: your Smite, Mind Blast and other spells show again when the game hides their school (1.4.24 was turning those away along with a party member's physical hits)" },
     { v = "1.4.24", "Groups: party members' hits no longer show as yours. A caster with auto attack left on (standing back and casting) was getting a party member's melee or ranged hit, crit sound and all, and a ranged spell like Wrath could take a hunter's crit when the game hid the spell's school. Thanks AvistoGaming for the report" },
     { v = "1.4.23", "Blizzard, Rain of Fire, Hurricane and Volley in a group, second try: the game hiding the spell or your target no longer stops the channel being noticed, it's also checked by what you're channeling right now, and a channel the game won't name at all counts too. /crits debug shows the last channel it saw. Thanks wrik for the debug" },
