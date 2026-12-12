@@ -85,6 +85,7 @@ local function Char()
   DB.chars[REALM] = DB.chars[REALM] or {}
   local c = DB.chars[REALM][ME] or {}
   DB.chars[REALM][ME] = c
+  if DB.gone then DB.gone[REALM .. "|" .. ME] = nil end   -- (1.5.1) playing a forgotten character brings it back
   return c
 end
 
@@ -419,7 +420,8 @@ local function FromSyndicator()
     local d = type(ch) == "table" and ch.details
     if type(d) == "table" and d.character and (d.realmNormalized or d.realm) then
       local realm = d.realmNormalized or d.realm
-      if not (realm == REALM and d.character == ME) then
+      -- (1.5.1) a character you forgot stays forgotten: Syndicator still has it, and used to add it back every login
+      if not (realm == REALM and d.character == ME) and not (DB.gone and DB.gone[realm .. "|" .. d.character]) then
         DB.chars[realm] = DB.chars[realm] or {}
         local c = DB.chars[realm][d.character] or {}
         DB.chars[realm][d.character] = c
@@ -660,6 +662,8 @@ end
 
 local Refresh, forgetArmed
 local function Forget(realm, name)
+  DB.gone = DB.gone or {}
+  DB.gone[realm .. "|" .. name] = true   -- (1.5.1) remembered, so Syndicator's copy can't bring it back
   if DB.chars[realm] then DB.chars[realm][name] = nil end
   if DB.chars[realm] and not next(DB.chars[realm]) then DB.chars[realm] = nil end
   if realm == REALM and name == ME then C = nil end
@@ -1127,6 +1131,7 @@ ns.HelpConfig = {
       get = function() return nil end, set = function() Toggle("chars") end },
   },
   notes = {
+    { v = "1.5.1", "Forgotten characters stay forgotten. With Baganator (Syndicator) installed, a character you forgot kept coming back the next time you logged in, because Baganator still had it saved. Log into that character again and it comes back on its own" },
     { v = "1.5.0", "Rested XP on characters you're not logged into is closer to the real number. Each time you log in, Alt Ledger checks its estimate against the game's real rested XP and learns the true rate (inns and the wild separately), and where you logged out is no longer misread while logging off" },
     { v = "1.4.3", "More dungeon and raid fixes: a few more details the game hides there (like whether someone is away) are now skipped quietly instead of causing errors" },
     { v = "1.4.2", "Works in dungeons and raids without errors. WoW: Forever hides some details from addons there, and this addon now quietly skips them" },
