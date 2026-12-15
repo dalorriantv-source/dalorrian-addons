@@ -180,4 +180,6 @@ ns.LOCALES.zhTW = function() return {
   ["%s rank: %s"] = "%s等級：%s",
   ["and %d more"] = "還有%d個",
   ["No hints. Good luck."] = "沒有提示。祝你好運。",
+  ["Chat Messages"] = "聊天訊息",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "新設定，聊天訊息：隱藏後，獎勵、新等級和解鎖不再在你自己的聊天框裡顯示一行（除非關閉了獎勵彈窗，彈窗仍會出現）。預設顯示，與之前相同。隊伍能看到什麼仍在「哪裡」頁面設定",
 } end

@@ -180,4 +180,6 @@ ns.LOCALES.zhCN = function() return {
   ["%s rank: %s"] = "%s等级：%s",
   ["and %d more"] = "还有%d个",
   ["No hints. Good luck."] = "没有提示。祝你好运。",
+  ["Chat Messages"] = "聊天消息",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "新设置，聊天消息：隐藏后，奖励、新等级和解锁不再在你自己的聊天框里显示一行（除非关闭了奖励弹窗，弹窗仍会出现）。默认显示，与之前相同。队伍能看到什么仍在“哪里”页面设置",
 } end

@@ -177,4 +177,6 @@ ns.LOCALES.deDE = function() return {
   ["%s rank: %s"] = "%s-Rang: %s",
   ["and %d more"] = "und %d weitere",
   ["No hints. Good luck."] = "Keine Hinweise. Viel Glück.",
+  ["Chat Messages"] = "Chat-Nachrichten",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Neue Einstellung, Chat-Nachrichten: Auf Verbergen bekommen Auszeichnungen, neue Ränge und Freischaltungen keine Zeile mehr in deinem eigenen Chat (das Pop-up erscheint weiterhin, außer Auszeichnungs-Pop-ups ist aus). Zeigen ist der Standard, wie bisher. Was deine Gruppe sieht, stellst du weiter auf der Seite Wo ein",
 } end

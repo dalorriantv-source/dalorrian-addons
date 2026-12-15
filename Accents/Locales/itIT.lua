@@ -180,4 +180,6 @@ ns.LOCALES.itIT = function() return {
   ["%s rank: %s"] = "grado %s: %s",
   ["and %d more"] = "e altri %d",
   ["No hints. Good luck."] = "Nessun indizio. Buona fortuna.",
+  ["Chat Messages"] = "Messaggi in chat",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Nuova impostazione, Messaggi in chat: nascondila e premi, nuovi gradi e sblocchi non scrivono più una riga nella tua chat (il popup resta, a meno che i popup dei premi siano spenti). Mostra è il predefinito, come prima. Cosa vede il gruppo si sceglie sempre nella pagina Dove",
 } end

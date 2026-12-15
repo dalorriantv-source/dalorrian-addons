@@ -181,4 +181,6 @@ ns.LOCALES.koKR = function() return {
   ["%s rank: %s"] = "%s 등급: %s",
   ["and %d more"] = "외 %d개",
   ["No hints. Good luck."] = "힌트는 없습니다. 행운을 빕니다.",
+  ["Chat Messages"] = "채팅 메시지",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "새 설정, 채팅 메시지: 숨기면 업적, 새 등급, 해금 소식이 내 채팅창에 더 이상 줄로 나오지 않습니다(업적 팝업을 끄지 않았다면 팝업은 계속 뜹니다). 기본은 보기로 이전과 같습니다. 파티가 보는 내용은 계속 어디에 페이지에서 정합니다",
 } end

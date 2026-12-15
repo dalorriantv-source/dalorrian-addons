@@ -177,4 +177,6 @@ ns.LOCALES.frFR = function() return {
   ["%s rank: %s"] = "rang %s : %s",
   ["and %d more"] = "et %d de plus",
   ["No hints. Good luck."] = "Aucun indice. Bonne chance.",
+  ["Chat Messages"] = "Messages dans le chat",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Nouveau réglage, Messages dans le chat : masquez-le et les hauts faits, nouveaux rangs et déblocages n'ont plus de ligne dans votre propre chat (la fenêtre surgissante reste, sauf si les fenêtres de hauts faits sont désactivées). Afficher est le réglage par défaut, comme avant. Ce que voit votre groupe se règle toujours sur la page Où",
 } end

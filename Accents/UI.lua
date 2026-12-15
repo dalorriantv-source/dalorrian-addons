@@ -548,6 +548,9 @@ ns.HelpConfig = {
       get = function() return ns.DB.keepSwears and "keep" or "swap" end, set = function(v) ns.DB.keepSwears = (v == "keep") or nil end },
     { label = "Award Pop-ups", choices = { { "Show", true }, { "Hide", false } },
       get = function() return ns.DB.toasts and true or false end, set = function(v) ns.DB.toasts = v end },
+    -- (1.4.9) Show by default (as before): your own chat line for each award, rank and unlock
+    { label = "Chat Messages", choices = { { "Show", true }, { "Hide", false } },
+      get = function() return not ns.DB.quietChat end, set = function(v) ns.DB.quietChat = (not v) or nil end },
     { label = "Sounds", choices = { { "On", true }, { "Off", false } },
       get = function() return ns.DB.sound and true or false end, set = function(v) ns.DB.sound = v end },
     { label = "Chat Button", choices = { { "Show", true }, { "Hide", false } },
@@ -559,6 +562,7 @@ ns.HelpConfig = {
       get = function() return ns.DB.unlockAll and true or false end, set = function(v) ns.DB.unlockAll = v or nil; ns.RefreshUI() end },
   },
   notes = {
+    { v = "1.4.9", "New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page" },
     { v = "1.4.8", "Item, armor, weapon, quest and spell links you put in chat go out untouched in every accent. Links in the game's newer color format were getting broken, so the game blanked them" },
     { v = "1.4.7", "Every accent audited the same way as Night Elf: thousands of chat lines run through each one, and every swap that changed what you meant was fixed or removed",
       "Words keep their meaning in context: \"I'm lost\" vs \"we lost the tank\", \"3 left\" vs \"he left\", \"it broke\" vs \"I'm broke\", \"nice drop\", \"it's okay\", \"look out\", \"see you\", \"need to\", \"get up\", \"come back\", \"for instance\", \"quest item\", \"attack power\", \"5 minutes\", \"crazy good\", \"good luck\"",

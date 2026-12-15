@@ -181,4 +181,6 @@ ns.LOCALES.ptBR = function() return {
   ["%s rank: %s"] = "patente de %s: %s",
   ["and %d more"] = "e mais %d",
   ["No hints. Good luck."] = "Sem dicas. Boa sorte.",
+  ["Chat Messages"] = "Mensagens no chat",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Nova opção, Mensagens no chat: esconda e conquistas, novos ranks e desbloqueios não mandam mais uma linha no seu próprio chat (o pop-up continua, a menos que os pop-ups de conquista estejam desligados). Mostrar é o padrão, como antes. O que o grupo vê continua na página Onde",
 } end

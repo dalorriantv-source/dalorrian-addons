@@ -179,4 +179,6 @@ ns.LOCALES.esMX = function() return {
   ["%s rank: %s"] = "rango de %s: %s",
   ["and %d more"] = "y %d más",
   ["No hints. Good luck."] = "Sin pistas. Buena suerte.",
+  ["Chat Messages"] = "Mensajes en el chat",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Nuevo ajuste, Mensajes en el chat: ocúltalo y los logros, rangos nuevos y desbloqueos ya no ponen una línea en tu propio chat (la ventana emergente sigue saliendo salvo que las ventanas de logros estén desactivadas). Mostrar es lo predeterminado, como antes. Lo que ve tu grupo se sigue eligiendo en la página Dónde",
 } end

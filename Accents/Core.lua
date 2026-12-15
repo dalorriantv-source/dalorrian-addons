@@ -277,7 +277,7 @@ local function FlushAnnounce()
   for i = 1, math.min(2, #lines) do shown[i] = (lines[i]:gsub("[!%.]+$", "")) end
   local text = table.concat(shown, ", ")
   if #lines > 2 then text = text .. " " .. string.format(Tr("and %d more"), #lines - 2) end
-  Say(text)
+  if not DB.quietChat then Say(text) end   -- (1.4.9) Chat Messages: Hide keeps your own chat quiet
   if GetTime() - lastPublic < 60 then return end
   lastPublic = GetTime()
   text = Marker() .. text

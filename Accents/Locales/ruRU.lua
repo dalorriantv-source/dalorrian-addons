@@ -181,4 +181,6 @@ ns.LOCALES.ruRU = function() return {
   ["%s rank: %s"] = "ранг %s: %s",
   ["and %d more"] = "и ещё %d",
   ["No hints. Good luck."] = "Без подсказок. Удачи.",
+  ["Chat Messages"] = "Сообщения в чате",
+  ["New setting, Chat Messages: Hide it and awards, new ranks and unlocks no longer get a line in your own chat (the pop-up still shows unless Award Pop-ups is off). Show is the default, same as before. What your group sees is still set on the Where page"] = "Новая настройка, Сообщения в чате: скройте их, и награды, новые ранги и открытия больше не пишут строку в ваш собственный чат (всплывающее окно остаётся, если всплывающие награды не выключены). По умолчанию Показать, как раньше. Что видит группа, по-прежнему выбирается на странице Где",
 } end
