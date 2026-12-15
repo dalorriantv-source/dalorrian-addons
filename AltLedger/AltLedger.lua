@@ -534,11 +534,14 @@ local function Chars()
     return 0
   end
   local k = DB.sort or "level"
+  local flip = DB.sortFlip   -- (1.5.2) a second click on the same column turns the order around
   table.sort(out, function(a, b)
     local x, y = v(a, k), v(b, k)
     if x == y then return a.name < b.name end
-    if k == "name" or k == "zone" then return x < y end
-    return x > y
+    local first
+    if k == "name" or k == "zone" then first = x < y else first = x > y end
+    if flip then return not first end
+    return first
   end)
   return out
 end
@@ -724,21 +727,42 @@ local function Build()
   win.box = box
   win.hint = Text(win, "GameFontDisableSmall"); win.hint:SetPoint("LEFT", box, "RIGHT", 8, 0); win.hint:SetText("Type part of a name")
 
-  -- column headers: click to sort
-  win.heads, win.fheads = {}, {}
-  for _, c in ipairs(COLS) do
+  -- column headers: click to sort, click again to flip the order
+  -- (1.5.2) the header sits on its own darker band, with thin lines between the columns and an arrow on the one you sorted by
+  local band = Solid(win, "BORDER", 0.11, 0.12, 0.16, 1)
+  band:SetPoint("TOPLEFT", 14, -66); band:SetPoint("TOPRIGHT", -14, -66); band:SetHeight(24)
+  win.heads, win.fheads, win.cdivs, win.fdivs = {}, {}, {}, {}
+  local function Divider(list, x)
+    local d = Solid(win, "ARTWORK", 0.3, 0.31, 0.36, 0.8)
+    d:SetPoint("TOPLEFT", x, -70); d:SetSize(1, 16)
+    list[#list + 1] = d
+  end
+  for i, c in ipairs(COLS) do
     local h = CF("Button", nil, win)
-    h:SetSize(c.w, 18); h:SetPoint("TOPLEFT", c.x, -70)
+    h:SetSize(c.w, 22); h:SetPoint("TOPLEFT", c.x, -67)
+    h.hi = Solid(h, "BACKGROUND", 1, 1, 1, 0); h.hi:SetPoint("TOPLEFT", -3, 0); h.hi:SetPoint("BOTTOMRIGHT", 3, 0)
     h.label = Text(h, "GameFontNormalSmall"); h.label:SetAllPoints(); h.label:SetJustifyH(c.justify); h.label:SetText(c.label)
-    h:SetScript("OnClick", function() DB.sort = c.key; Refresh() end)
+    h.arrow = h:CreateTexture(nil, "OVERLAY")
+    h.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow"); h.arrow:SetSize(9, 8)
+    if c.justify == "RIGHT" then h.arrow:SetPoint("RIGHT", h.label, "RIGHT", -(h.label:GetStringWidth() + 4), 0)
+    else h.arrow:SetPoint("LEFT", h.label, "LEFT", h.label:GetStringWidth() + 4, 0) end
+    h.arrow:Hide()
+    h:SetScript("OnClick", function()
+      if DB.sort == c.key then DB.sortFlip = not DB.sortFlip or nil else DB.sort = c.key; DB.sortFlip = nil end
+      Refresh()
+    end)
+    h:SetScript("OnEnter", function(self) self.hi:SetVertexColor(1, 1, 1, 0.06) end)
+    h:SetScript("OnLeave", function(self) self.hi:SetVertexColor(1, 1, 1, 0) end)
     h.key = c.key
     win.heads[#win.heads + 1] = h
+    if i > 1 then Divider(win.cdivs, c.x - 3) end
   end
-  for _, c in ipairs(FCOLS) do
+  for i, c in ipairs(FCOLS) do
     local h = CF("Frame", nil, win)
-    h:SetSize(c.w, 18); h:SetPoint("TOPLEFT", c.x, -70)
+    h:SetSize(c.w, 22); h:SetPoint("TOPLEFT", c.x, -67)
     h.label = Text(h, "GameFontNormalSmall"); h.label:SetAllPoints(); h.label:SetJustifyH(c.justify); h.label:SetText(c.label)
     win.fheads[#win.fheads + 1] = h
+    if i > 1 then Divider(win.fdivs, c.x - 3) end
   end
   local line = Solid(win, "ARTWORK", GOLD[1], GOLD[2], GOLD[3], 0.35)
   line:SetPoint("TOPLEFT", 14, -90); line:SetPoint("TOPRIGHT", -14, -90); line:SetHeight(1)
@@ -908,9 +932,15 @@ Refresh = function()
   win.box:SetShown(find); win.hint:SetShown(find and win.box:GetText() == "")
   for _, h in ipairs(win.heads) do
     h:SetShown(not find)
-    if h.key == (DB.sort or "level") then h.label:SetTextColor(1, 1, 1) else h.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end
+    local on = h.key == (DB.sort or "level")
+    if on then h.label:SetTextColor(1, 1, 1) else h.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end
+    -- the arrow points the way the list runs: down for the usual order, up once flipped
+    h.arrow:SetShown(on)
+    if on then if DB.sortFlip then h.arrow:SetTexCoord(0, 0.5625, 1, 0) else h.arrow:SetTexCoord(0, 0.5625, 0, 1) end end
   end
   for _, h in ipairs(win.fheads) do h:SetShown(find) end
+  for _, d in ipairs(win.cdivs) do d:SetShown(not find) end
+  for _, d in ipairs(win.fdivs) do d:SetShown(find) end
   local n = 0
   if not find then
     local list = Chars()
@@ -954,7 +984,7 @@ Refresh = function()
     end
     win.empty:SetText("No characters yet")
     win.total:SetText(Tr("All Characters") .. ":  " .. Money(gold))   -- (1.3.1) gold, silver and copper
-    if not forgetArmed then win.foot:SetText("Hover a character for more. Click a column to sort") end
+    if not forgetArmed then win.foot:SetText("Hover a character for more. Click a column to sort, click it again to flip the order") end
   else
     local list, q = Search(win.box:GetText())
     for _, d in ipairs(list) do
@@ -1131,6 +1161,7 @@ ns.HelpConfig = {
       get = function() return nil end, set = function() Toggle("chars") end },
   },
   notes = {
+    { v = "1.5.2", "Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way", "The column headers sit on their own band with thin lines between them, so the table is easier to read" },
     { v = "1.5.1", "Forgotten characters stay forgotten. With Baganator (Syndicator) installed, a character you forgot kept coming back the next time you logged in, because Baganator still had it saved. Log into that character again and it comes back on its own" },
     { v = "1.5.0", "Rested XP on characters you're not logged into is closer to the real number. Each time you log in, Alt Ledger checks its estimate against the game's real rested XP and learns the true rate (inns and the wild separately), and where you logged out is no longer misread while logging off" },
     { v = "1.4.3", "More dungeon and raid fixes: a few more details the game hides there (like whether someone is away) are now skipped quietly instead of causing errors" },

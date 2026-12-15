@@ -122,4 +122,7 @@ ns.LOCALES.zhTW = function() return {
   ["More dungeon and raid fixes: a few more details the game hides there (like whether someone is away) are now skipped quietly instead of causing errors"] = "更多地城和團隊副本修復：遊戲在那裡隱藏的更多資訊（例如某人是否暫離）現在會被默默略過，不再報錯",
   ["Rested XP on characters you're not logged into is closer to the real number. Each time you log in, Alt Ledger checks its estimate against the game's real rested XP and learns the true rate (inns and the wild separately), and where you logged out is no longer misread while logging off"] = "未登入角色的休息經驗更接近真實數值。每次登入時，Alt Ledger 會把估算與遊戲裡真實的休息經驗對比，學習真實的增長速度（旅店和野外分開計算），並且下線時不會再讀錯你下線的位置",
   ["Forgotten characters stay forgotten. With Baganator (Syndicator) installed, a character you forgot kept coming back the next time you logged in, because Baganator still had it saved. Log into that character again and it comes back on its own"] = "被忘記的角色不會再回來。裝了 Baganator（Syndicator）時，忘記的角色會在下次登入時重新出現，因為 Baganator 還存著它。再次登入該角色，它會自動回來",
+  ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "滑鼠移到角色上查看更多。點擊欄位標題排序，再點一次反轉順序",
+  ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "再次點擊欄位標題即可反轉順序（從高到低，然後從低到高）。箭頭顯示按哪一欄、哪個方向排序",
+  ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "欄位標題現在位於單獨的條帶上，中間有細線分隔，表格更易閱讀",
 } end
