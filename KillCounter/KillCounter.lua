@@ -1,5 +1,6 @@
 -- Dalorrian's Kill Counter: pick a mob and a number, and a small counter on screen keeps track of your kills.
 -- Target a mob and type /kills 100 (or /kills 100 Rock Elemental). /kills help for settings.
+-- (1.1.0) /kills plan: the Leveling Plan, where to grind for your level and how many kills to the next one.
 --
 -- How it counts (WoW: Forever doesn't let addons read the combat log):
 --   1) your target and every enemy nameplate are watched; a mob you or your group tagged that goes from alive
@@ -50,17 +51,22 @@ end
 local seen = {}      -- guid -> { name, alive, mine } for mobs we've watched
 local counted = {}   -- guid -> true once counted
 local recent = {}    -- name key -> list of times a kill was counted one way, so the other way skips it
-local function Push(k, how) recent[k] = recent[k] or {}; table.insert(recent[k], { t = GetTime(), how = how }) end
-local function Pop(k, how)
-  local list = recent[k]
-  if not list then return false end
-  local now = GetTime()
-  for i = #list, 1, -1 do
-    if now - list[i].t > 4 then table.remove(list, i)
-    elseif list[i].how ~= how then table.remove(list, i); return true end
+local planRecent = {}   -- (1.1.0) the same, for Leveling Plan kills
+-- true the first time a kill is seen; false when the other way (death or experience line) already counted it
+local function Once(tbl, k, how)
+  local list = tbl[k]
+  if list then
+    local now = GetTime()
+    for i = #list, 1, -1 do
+      if now - list[i].t > 4 then table.remove(list, i)
+      elseif list[i].how ~= how then table.remove(list, i); return false end
+    end
   end
-  return false
+  tbl[k] = tbl[k] or {}
+  table.insert(tbl[k], { t = GetTime(), how = how })
+  return true
 end
+local Plan = {}   -- (1.1.0) Leveling Plan, filled in below
 
 local function Chime()
   if not DB.sound then return end
@@ -83,7 +89,8 @@ local function Check(unit)
   if not UnitExists(unit) or UnitIsPlayer(unit) then return end
   local guid, name = UnitGUID(unit), UnitName(unit)
   if not guid or not name or counted[guid] then return end
-  if not Find(name) then return end
+  local planMob = Plan.IsMob and Plan.IsMob(guid, name)
+  if not planMob and not Find(name) then return end
   local s = seen[guid]
   local dead = UnitIsDead(unit)
   if not s then
@@ -99,7 +106,8 @@ local function Check(unit)
     if s.fought and UnitIsTapDenied(unit) == false and not UnitPlayerControlled(unit) then
       counted[guid] = true
       local k = Key(name)
-      if not Pop(k, "death") then Push(k, "death"); AddKill(name) end
+      if Find(name) and Once(recent, k, "death") then AddKill(name) end
+      if planMob and Once(planRecent, k, "death") then Plan.Kill() end
     end
   end
 end
@@ -118,9 +126,13 @@ end
 local function OnXp(msg)
   if type(msg) ~= "string" or issecretvalue(msg) then return end
   local name = msg:match(XpPattern())
-  if not name or not Find(name) then return end
+  if not name then return end
   local k = Key(name)
-  if not Pop(k, "xp") then Push(k, "xp"); AddKill(name) end
+  if Plan.IsName and Plan.IsName(name) then
+    Plan.Sample(msg, name)
+    if Once(planRecent, k, "xp") then Plan.Kill() end
+  end
+  if Find(name) and Once(recent, k, "xp") then AddKill(name) end
 end
 
 ---------------------------------------------------------------------------
@@ -154,7 +166,6 @@ local function Row(i)
   if rows[i] then return rows[i] end
   local r = CreateFrame("Button", nil, box)
   r:SetSize(214, 22)
-  r:SetPoint("TOPLEFT", 8, -22 - (i - 1) * 24)
   r:RegisterForClicks("RightButtonUp")
   r:RegisterForDrag("LeftButton")
   r:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
@@ -205,12 +216,16 @@ local flash
 Refresh = function(done)
   if not DB then return end
   local list = Goals()
-  if not DB.shown or #list == 0 then box:Hide(); return end
+  local planH = Plan.Draw and Plan.Draw() or 0
+  if not DB.shown or (#list == 0 and planH == 0) then box:Hide(); return end
   box:SetScale(DB.scale or 1)
   box:EnableMouse(not DB.locked)
+  box:SetWidth(planH > 0 and 250 or 230)
   for i, g in ipairs(list) do
     local r = Row(i)
     r.goal = g
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", 8, -22 - planH - (i - 1) * 24)
     r:Show()
     local c, goal = g.count or 0, g.goal or 1
     local finished = c >= goal
@@ -228,7 +243,7 @@ Refresh = function(done)
     end
   end
   for i = #list + 1, #rows do rows[i]:Hide(); rows[i].goal = nil end
-  box:SetHeight(26 + #list * 24)
+  box:SetHeight(26 + planH + #list * 24 - (#list == 0 and 6 or 0))
   box:Show()
 end
 
@@ -237,6 +252,323 @@ local function Place()
   local p = DB and DB.pos
   if p and p[1] then box:SetPoint(p[1], UIParent, p[2] or p[1], p[3] or 0, p[4] or 0)
   else box:SetPoint("RIGHT", UIParent, "RIGHT", -260, 120) end
+end
+
+---------------------------------------------------------------------------
+-- (1.1.0) Leveling Plan: where to grind for your level (Plan.lua), how many kills to the next level and how
+-- long that takes. Kills left come from your real experience bar and rested, and from what your kills there
+-- actually give you, so it counts down as you go. Click the place for a pin on your map.
+---------------------------------------------------------------------------
+-- experience to the next level, levels 1-59 (the same as Classic)
+local XPMAX = { 400, 900, 1400, 2100, 2800, 3600, 4500, 5400, 6500, 7600, 8800, 10100, 11400, 12900, 14400, 16000,
+  17700, 19400, 21300, 23200, 25200, 27300, 29400, 31700, 34000, 36400, 38900, 41400, 44300, 47400, 50800, 54500,
+  58600, 62800, 67100, 71600, 76100, 80800, 85700, 90700, 95800, 101000, 106300, 111800, 117500, 123200, 129100,
+  135100, 141200, 147500, 153900, 160400, 167100, 173900, 180800, 187900, 195000, 202300, 209800 }
+local function ZeroDiff(l)
+  if l <= 7 then return 5 elseif l <= 9 then return 6 elseif l <= 11 then return 7 elseif l <= 15 then return 8
+  elseif l <= 19 then return 9 elseif l <= 29 then return 10 elseif l <= 39 then return 11 elseif l <= 44 then return 12
+  elseif l <= 49 then return 13 elseif l <= 54 then return 14 end
+  return 15
+end
+-- what one kill gives (no rested): the game's formula for a mob of level m at your level p
+local function KillXP(p, m)
+  local base = p * 5 + 45
+  if m >= p then return base * (1 + 0.05 * math.min(m - p, 4)) end
+  return math.max(0, base * (1 - (p - m) / ZeroDiff(p)))
+end
+
+local function Mine(s)
+  local who = s.who
+  if who == "Both" then return 1 end
+  if who == (UnitFactionGroup("player")) then return 2 end
+  local _, race = UnitRace("player")
+  if race and (" " .. who .. " "):find(" " .. race .. " ", 1, true) then return 3 end
+end
+-- the spot for a level: your race's start area, then your faction's, then the shared ones
+function Plan.Spot(level)
+  level = level or UnitLevel("player")
+  if not level or level < 1 or level >= 60 or not ns.PLAN then return end
+  local best, rank
+  for _, s in ipairs(ns.PLAN) do
+    local m = Mine(s)
+    if m and level >= s.lo and level < s.hi and (not rank or m > rank) then best, rank = s, m end
+  end
+  return best
+end
+function Plan.Route()
+  local out, last = {}, nil
+  for l = 1, 59 do
+    local s = Plan.Spot(l)
+    if s and s ~= last then out[#out + 1] = { s = s, from = l }; last = s end
+    if s then out[#out].to = l + 1 end
+  end
+  return out
+end
+
+local localName = {}   -- npc id -> its name on this client, learned as you see them
+local function NpcID(guid)
+  if type(guid) ~= "string" then return end
+  local kind, _, _, _, _, id = strsplit("-", guid)
+  if kind ~= "Creature" then return end
+  return tonumber(id)
+end
+local function HasID(s, id) for _, x in ipairs(s.ids) do if x == id then return true end end end
+function Plan.IsMob(guid, name)
+  if not DB or not DB.plan then return end
+  local s, id = Plan.Spot(), NpcID(guid)
+  if not s or not id or not HasID(s, id) then return end
+  localName[id] = name
+  return true
+end
+function Plan.IsName(name)
+  if not DB or not DB.plan then return end
+  local s, k = Plan.Spot(), Key(name)
+  if not s or not k then return end
+  for _, m in ipairs(s.mobs) do if Key(m) == k then return true end end
+  for _, id in ipairs(s.ids) do if localName[id] and Key(localName[id]) == k then return true end end
+end
+local function MidLevel(s) return (s.ml + s.mh) / 2 end
+-- how much your kills really give compared to the formula (groups, Forever's changes, gear): the middle of the last few
+local function Ratio()
+  local list = CDB and CDB.planRatio
+  if not list or #list == 0 then return 1, false end
+  local t = {}
+  for i, v in ipairs(list) do t[i] = v end
+  table.sort(t)
+  return t[math.ceil(#t / 2)], true
+end
+-- "Mob dies, you gain 240 experience. (+120 exp Rested bonus)": the first number is the whole gain, a second one is rested
+function Plan.Sample(msg, name)
+  local s, level = Plan.Spot(), UnitLevel("player")
+  if not s or not level then return end
+  local rest = msg:sub(#name + 1)
+  local nums = {}
+  for d in rest:gmatch("%d+") do nums[#nums + 1] = tonumber(d) end
+  local gain = nums[1]
+  if not gain or gain <= 0 then return end
+  local base = gain
+  if nums[2] and (GetXPExhaustion and GetXPExhaustion() or 0) > 0 then base = gain - nums[2] end   -- the rested part
+  local f = KillXP(level, MidLevel(s))
+  if f <= 0 or base <= 0 then return end
+  local r = base / f
+  if r < 0.2 or r > 3 then return end   -- a quest or something odd mixed in
+  CDB.planRatio = CDB.planRatio or {}
+  table.insert(CDB.planRatio, r)
+  while #CDB.planRatio > 9 do table.remove(CDB.planRatio, 1) end
+end
+function Plan.Kill()
+  local now = GetTime()
+  CDB.planKills = (CDB.planKills or 0) + 1
+  if Plan.lastKill and now - Plan.lastKill < 180 then
+    CDB.planPace = CDB.planPace or {}
+    table.insert(CDB.planPace, now - Plan.lastKill)
+    while #CDB.planPace > 20 do table.remove(CDB.planPace, 1) end
+  end
+  Plan.lastKill = now
+  if Refresh then Refresh() end
+end
+-- seconds a kill takes you, resting and walking included (about 35 until you've killed a few)
+local function Pace()
+  local list = CDB and CDB.planPace
+  if not list or #list < 3 then return 35 end
+  local sum = 0
+  for _, v in ipairs(list) do sum = sum + v end
+  return math.max(8, sum / #list)
+end
+local function Kills(need, rested, per)
+  if per <= 0 then return end
+  rested = math.max(0, rested or 0)
+  if rested >= need / 2 then return math.ceil(need / (2 * per)), true end
+  return math.ceil(rested / per + (need - 2 * rested) / per), rested > 0
+end
+local function Time(sec)
+  local m = sec / 60
+  if m < 60 then return string.format(Tr("%d min"), math.max(1, math.floor(m + 0.5))) end
+  return string.format(Tr("%.1f hr"), m / 60)
+end
+local function ZoneName(s)
+  local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(s.map)
+  return info and info.name or ""
+end
+local EN = (GetLocale and (GetLocale() == "enUS" or GetLocale() == "enGB")) or false
+local function MobText(s)
+  local names = {}
+  for i, id in ipairs(s.ids) do
+    local n = localName[id] or (EN and s.mobs[i]) or nil
+    if n and not tContains(names, n) then names[#names + 1] = n end
+  end
+  if #names == 0 then for _, m in ipairs(s.mobs) do names[#names + 1] = m end end
+  if #names > 2 then return names[1] .. ", " .. names[2] .. " +" .. (#names - 2) end
+  return table.concat(names, ", ")
+end
+local COIN = " |TInterface\\MoneyFrame\\UI-GoldIcon:11:11:0:0|t"
+
+function Plan.Pin(s)
+  s = s or Plan.Spot()
+  if not s then return end
+  local done = false
+  if C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+    done = pcall(function()
+      C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(s.map, s.x / 100, s.y / 100))
+      if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
+    end)
+  end
+  if TomTom and TomTom.AddWaypoint then
+    pcall(TomTom.AddWaypoint, TomTom, s.map, s.x / 100, s.y / 100, { title = MobText(s), from = "Kill Counter" })
+    done = true
+  end
+  local where = string.format("%s %.1f, %.1f", ZoneName(s), s.x, s.y)
+  if done then Say(string.format(Tr("pin set on your map: %s"), where)) else Say(where) end
+end
+
+-- the plan lines at the top of the counter
+local pf = CreateFrame("Frame", nil, box)
+pf:SetPoint("TOPLEFT", 8, -20)
+pf:SetSize(234, 44)
+pf:Hide()
+local function Line(parent, y, size)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetPoint("TOPLEFT", 0, y)
+  b:SetSize(234, 14)
+  b.text = b:CreateFontString(nil, "OVERLAY")
+  b.text:SetFont(FONT, size or 11, "OUTLINE")
+  b.text:SetPoint("LEFT")
+  b.text:SetWidth(234); b.text:SetJustifyH("LEFT")
+  if b.text.SetWordWrap then b.text:SetWordWrap(false) end
+  b:RegisterForDrag("LeftButton")
+  b:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
+  b:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  return b
+end
+pf.head = Line(pf, 0, 12)
+pf.where = Line(pf, -15)
+pf.left = Line(pf, -30)
+local function Tip(self)
+  local s = Plan.Spot()
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(Tr("Leveling Plan"), GOLD[1], GOLD[2], GOLD[3])
+  if s then
+    GameTooltip:AddLine(table.concat(s.mobs, ", "), 1, 1, 1, true)
+    GameTooltip:AddLine(string.format(Tr("levels %d-%d, mobs level %d-%d"), s.lo, s.hi, s.ml, s.mh), 0.8, 0.8, 0.8)
+    if s.gold then GameTooltip:AddLine(Tr("good gold: they drop coin and items to sell"), 1, 0.82, 0) end
+  end
+  GameTooltip:AddLine(Tr("Click the place for a pin on your map."), 0.7, 0.7, 0.7)
+  GameTooltip:AddLine(Tr("Click the top line for the whole route."), 0.7, 0.7, 0.7)
+  GameTooltip:Show()
+end
+for _, b in ipairs({ pf.head, pf.where, pf.left }) do b:SetScript("OnEnter", Tip) end
+pf.where:SetScript("OnClick", function() Plan.Pin() end)
+pf.head:SetScript("OnClick", function() if Plan.List then Plan.List() end end)
+Plan.pf = pf
+ns.Plan = Plan
+
+-- what one kill gives you here now: your real kills if you've made some, the formula if not
+local function PerKill(s, level)
+  local r = Ratio()
+  return KillXP(level, MidLevel(s)) * r
+end
+
+function Plan.Draw()
+  if not DB or not DB.plan then pf:Hide(); return 0 end
+  local level = UnitLevel("player")
+  local s = Plan.Spot(level)
+  if not s then pf:Hide(); return 0 end
+  local need = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
+  local per = PerKill(s, level)
+  local k, rested = Kills(need, GetXPExhaustion and GetXPExhaustion() or 0, per)
+  pf.head.text:SetText(string.format(Tr("Level %d: %s"), level, MobText(s)))
+  pf.head.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  local where = string.format("%s  %.1f, %.1f", ZoneName(s), s.x, s.y)
+  if EN then where = where .. "  |cff9a9a9a" .. s.place .. "|r" end
+  pf.where.text:SetText("|cff7fc8ff" .. where .. "|r")
+  local left
+  if k then
+    left = string.format(Tr("%d kills to level %d"), k, level + 1) .. "  |cff9a9a9a~" .. Time(k * Pace()) .. "|r"
+    if rested then left = left .. "  |cff7fb2ff" .. Tr("rested") .. "|r" end
+  else
+    left = Tr("these mobs give no experience at your level")
+  end
+  if (CDB.planKills or 0) > 0 then left = left .. "  |cff9a9a9a(" .. string.format(Tr("%d killed"), CDB.planKills) .. ")|r" end
+  if s.gold then left = left .. COIN end
+  pf.left.text:SetText(left)
+  pf:Show()
+  return 46
+end
+
+-- the whole route in one window
+local lw
+function Plan.List()
+  if not lw then
+    lw = NewFrame("Frame", "KillCounterRoute", UIParent, "BackdropTemplate")
+    lw:SetSize(520, 80)
+    lw:SetPoint("CENTER")
+    lw:SetFrameStrata("DIALOG")
+    lw:SetMovable(true); lw:EnableMouse(true); lw:RegisterForDrag("LeftButton")
+    lw:SetScript("OnDragStart", lw.StartMoving); lw:SetScript("OnDragStop", lw.StopMovingOrSizing)
+    lw:SetBackdrop({ bgFile = W, edgeFile = W, edgeSize = 1 })
+    lw:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
+    lw:SetBackdropBorderColor(0.25, 0.26, 0.3, 1)
+    lw.title = lw:CreateFontString(nil, "OVERLAY")
+    lw.title:SetFont(FONT, 14, "OUTLINE"); lw.title:SetPoint("TOPLEFT", 12, -10)
+    lw.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    lw.foot = lw:CreateFontString(nil, "OVERLAY")
+    lw.foot:SetFont(FONT, 11, ""); lw.foot:SetPoint("BOTTOMLEFT", 12, 10); lw.foot:SetTextColor(0.7, 0.7, 0.7)
+    local x = CreateFrame("Button", nil, lw, "UIPanelCloseButton")
+    x:SetPoint("TOPRIGHT", 2, 2)
+    lw.rows = {}
+    tinsert(UISpecialFrames, "KillCounterRoute")
+  end
+  lw.title:SetText(Tr("Leveling Plan") .. "  |cff9a9a9a" .. Tr("click a row for a map pin") .. "|r")
+  local level = UnitLevel("player") or 1
+  local r = Ratio()
+  local totalK, totalS = 0, 0
+  local route = Plan.Route()
+  for i, e in ipairs(route) do
+    local row = lw.rows[i]
+    if not row then
+      row = CreateFrame("Button", nil, lw)
+      row:SetSize(496, 16)
+      row:SetPoint("TOPLEFT", 12, -34 - (i - 1) * 17)
+      row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetAllPoints(); row.hl:SetTexture(W)
+      row.a = row:CreateFontString(nil, "OVERLAY"); row.a:SetFont(FONT, 11, ""); row.a:SetPoint("LEFT", 0, 0)
+      row.b = row:CreateFontString(nil, "OVERLAY"); row.b:SetFont(FONT, 11, ""); row.b:SetPoint("LEFT", 52, 0)
+      row.b:SetWidth(330); row.b:SetJustifyH("LEFT"); if row.b.SetWordWrap then row.b:SetWordWrap(false) end
+      row.c = row:CreateFontString(nil, "OVERLAY"); row.c:SetFont(FONT, 11, ""); row.c:SetPoint("RIGHT", 0, 0); row.c:SetJustifyH("RIGHT")
+      row:SetScript("OnClick", function(self) Plan.Pin(self.spot) end)
+      row:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(table.concat(self.spot.mobs, ", "), 1, 1, 1, true)
+        GameTooltip:AddLine(string.format(Tr("levels %d-%d, mobs level %d-%d"), self.spot.lo, self.spot.hi, self.spot.ml, self.spot.mh), 0.8, 0.8, 0.8)
+        if self.spot.gold then GameTooltip:AddLine(Tr("good gold: they drop coin and items to sell"), 1, 0.82, 0) end
+        GameTooltip:Show()
+      end)
+      row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      lw.rows[i] = row
+    end
+    local s = e.s
+    local k = 0
+    for l = e.from, e.to - 1 do
+      local per = KillXP(l, MidLevel(s)) * r
+      if per > 0 then k = k + XPMAX[l] / per end
+    end
+    k = math.floor(k + 0.5)
+    totalK = totalK + k
+    row.spot = s
+    row.a:SetText(e.from .. "-" .. e.to)
+    local where = ZoneName(s) .. string.format(" %.0f,%.0f", s.x, s.y) .. "  " .. MobText(s)
+    row.b:SetText(where .. (s.gold and COIN or ""))
+    row.c:SetText(string.format(Tr("%d kills"), k) .. "  |cff9a9a9a" .. Time(k * Pace()) .. "|r")
+    local now, done = level >= e.from and level < e.to, level >= e.to
+    local c = now and { 0.4, 1, 0.4 } or done and { 0.5, 0.5, 0.5 } or { 1, 1, 1 }
+    for _, fs in ipairs({ row.a, row.b, row.c }) do fs:SetTextColor(c[1], c[2], c[3]) end
+    row.hl:SetVertexColor(1, 1, 1, now and 0.08 or 0)
+    row:Show()
+  end
+  for i = #route + 1, #lw.rows do lw.rows[i]:Hide() end
+  lw.foot:SetText(string.format(Tr("1-60 by grinding: about %d kills, %s with no rested."), totalK, Time(totalK * Pace())))
+  lw:SetHeight(58 + #route * 17)
+  lw:Show()
 end
 
 ---------------------------------------------------------------------------
@@ -263,12 +595,20 @@ ev:SetScript("OnEvent", function(_, e, a1, ...)
     ev:RegisterEvent("NAME_PLATE_UNIT_ADDED")
     ev:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
     ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+    ev:RegisterEvent("PLAYER_XP_UPDATE")
+    ev:RegisterEvent("PLAYER_LEVEL_UP")
+    ev:RegisterEvent("UPDATE_EXHAUSTION")
+  elseif e == "PLAYER_LEVEL_UP" then
+    CDB.planKills = 0
+    C_Timer.After(0.5, Refresh)
+  elseif e == "PLAYER_XP_UPDATE" or e == "UPDATE_EXHAUSTION" then
+    if DB.plan then Refresh() end
   elseif e == "CHAT_MSG_COMBAT_XP_GAIN" then
     pcall(OnXp, a1)
   elseif e == "PLAYER_TARGET_CHANGED" then
     pcall(Check, "target")
   elseif type(a1) == "string" and (a1 == "target" or a1:find("^nameplate%d")) then
-    if #Goals() > 0 then pcall(Check, a1) end
+    if #Goals() > 0 or DB.plan then pcall(Check, a1) end
   end
 end)
 -- a light check twice a second too, in case the game skips a health update on the killing blow
@@ -277,7 +617,7 @@ ev:SetScript("OnUpdate", function(_, el)
   acc = acc + el
   if acc < 0.5 then return end
   acc = 0
-  if not CDB or #Goals() == 0 then return end
+  if not CDB or (#Goals() == 0 and not DB.plan) then return end
   pcall(Check, "target")
   if C_NamePlate and C_NamePlate.GetNamePlates then
     local ok, plates = pcall(C_NamePlate.GetNamePlates)
@@ -336,15 +676,23 @@ ns.HelpConfig = {
       tip = "The level-up fanfare plays when a counter reaches its goal.",
       get = function() return DB.sound and "on" or "off" end,
       set = function(v) DB.sound = (v == "on"); if DB.sound then Chime() end end },
+    { header = "Leveling Plan" },
+    { label = "Leveling Plan", choices = { { "Show", "show" }, { "Hide", "hide" } },
+      tip = "Shows where to grind for your level, how many kills to the next level, and how long. Click the place for a map pin, or type /kills plan list for the whole route.",
+      get = function() return DB.plan and "show" or "hide" end,
+      set = function(v) DB.plan = (v == "show") or nil; if DB.plan then DB.shown = true end; Refresh() end },
     { header = "General" },
   },
   notes = {
+    { v = "1.1.0", "Leveling Plan: where to grind for your level (both factions, no dungeons), how many kills to the next level counting down as you go, rested included, and a map pin. Turn it on in settings or type /kills plan; /kills plan list shows the whole 1-60 route" },
     { v = "1.0.0", "First release: target a mob and type /kills 100, and a small counter on screen keeps track of your kills, with a sound when you reach your goal. Count several mobs at once; right-click a row twice to remove it" },
   },
   report = function()
     local parts = {}
     for _, g in ipairs(Goals()) do parts[#parts + 1] = g.name .. " " .. (g.count or 0) .. "/" .. (g.goal or 0) end
-    return { "Goals: " .. (#parts > 0 and table.concat(parts, ", ") or "none") }
+    local sp = Plan.Spot and Plan.Spot()
+    return { "Goals: " .. (#parts > 0 and table.concat(parts, ", ") or "none"),
+      "Plan: " .. (DB.plan and "on" or "off") .. (sp and (" " .. sp.lo .. "-" .. sp.hi .. " " .. sp.place) or "") .. " ratio " .. string.format("%.2f", (CDB.planRatio and #CDB.planRatio > 0) and CDB.planRatio[#CDB.planRatio] or 1) }
   end,
 }
 
@@ -357,6 +705,8 @@ local function Help()
   P("  /kills reset Rock Elemental   (" .. Tr("back to 0") .. ")")
   P("  /kills remove Rock Elemental   (" .. Tr("stop counting it") .. ")")
   P("  /kills clear   (" .. Tr("remove every counter") .. ")")
+  P("  /kills plan   (" .. Tr("Leveling Plan on or off") .. ")")
+  P("  /kills plan list   (" .. Tr("the whole 1-60 route") .. ")")
   P("  /kills show | hide | help")
 end
 
@@ -378,6 +728,13 @@ SlashCmdList.KILLCOUNTER = function(msg)
     if idx then table.remove(Goals(), idx); Say(string.format(Tr("stopped counting %s"), g.name)); Refresh() else Say(Tr("no counter for that mob")) end
   elseif cmd == "clear" then
     CDB.goals = {}; Say(Tr("all counters removed")); Refresh()
+  elseif cmd == "plan" or cmd == "route" then
+    if rest:lower() == "list" or cmd == "route" then Plan.List(); return end
+    if rest:lower() == "pin" then Plan.Pin(); return end
+    DB.plan = (not DB.plan) or nil
+    if DB.plan then DB.shown = true end
+    Say(DB.plan and Tr("Leveling Plan on") or Tr("Leveling Plan off"))
+    Refresh()
   elseif cmd == "show" then
     DB.shown = true; Refresh()
   elseif cmd == "hide" then
