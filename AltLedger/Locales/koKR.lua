@@ -126,4 +126,6 @@ ns.LOCALES.koKR = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "캐릭터에 마우스를 올리면 더 보입니다. 열을 클릭해서 정렬, 한 번 더 클릭하면 순서를 뒤집습니다",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "열을 한 번 더 클릭하면 순서가 뒤집힙니다(높은 순, 그다음 낮은 순). 화살표가 어느 열로 어떤 방향으로 정렬됐는지 보여줍니다",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "열 제목이 따로 띠 위에 있고 사이사이 가는 선이 있어 표를 읽기 쉬워졌습니다",
+  ["%s unread"] = "안 읽음 %s통",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "우편 열에는 안 읽은 편지만 보여요. 이미 연 편지는 캐릭터에 마우스를 올리면 계속 보여요",
 } end

@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local issecretvalue = issecretvalue or function() return false end
 local DB
-local DEFAULTS = { lore = true, slow = true, fast = true, fav = false, why = false }
+local DEFAULTS = { lore = true, slow = true, fast = true, fav = false, why = false, minimap = true }
 local P = ns.print or print
 local Tr = ns.Tr or function(s) return s end
 local function Say(msg) P("|cffffd100Lore Mount:|r " .. msg) end
@@ -232,12 +232,81 @@ local function Body()
   end
   return "#showtooltip " .. nextMount.cast .. "\n/dismount [mounted]\n/stopmacro [mounted]\n/cast " .. nextMount.cast
 end
+---------------------------------------------------------------------------
+-- (1.0.1) minimap button: left-click rides the next mount (it shows that mount's icon), right-click is
+-- Settings & Help, drag to move it around the map
+---------------------------------------------------------------------------
+local mm
+local function MinimapButton()
+  if mm or not Minimap then return mm end
+  mm = CreateFrame("Button", "LoreMountMinimapButton", Minimap, "SecureActionButtonTemplate")
+  mm:SetSize(31, 31)
+  mm:SetFrameStrata("MEDIUM")
+  mm:SetFrameLevel(8)
+  mm:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  mm:RegisterForDrag("LeftButton")
+  mm:SetAttribute("type1", "macro")
+  mm:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  mm.icon = mm:CreateTexture(nil, "ARTWORK")
+  mm.icon:SetTexture("Interface\\Icons\\Ability_Mount_RidingHorse")
+  mm.icon:SetSize(20, 20); mm.icon:SetPoint("CENTER", 0, 1); mm.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  local border = mm:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetSize(53, 53); border:SetPoint("TOPLEFT")
+  local function Spot()
+    if InCombatLockdown() then return end
+    local a = math.rad(DB.minimapAngle or 235)
+    local r = (Minimap:GetWidth() or 140) / 2 + 5
+    mm:ClearAllPoints()
+    mm:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+  end
+  mm.Spot = Spot
+  mm:SetScript("PostClick", function(_, button)
+    if button == "RightButton" and ns.OpenHelp then ns.OpenHelp() end
+  end)
+  mm:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine("Lore Mount")
+    if nextMount then
+      GameTooltip:AddLine(string.format(Tr("next up: %s (%s, %s)"), nextMount.name or "?",
+        (nextMount.speed or 60) >= 100 and Tr("fast") or Tr("normal"), why or ""), 1, 0.82, 0, true)
+    end
+    GameTooltip:AddLine(Tr("Left-click: ride"), 1, 1, 1)
+    GameTooltip:AddLine(Tr("Right-click: Settings & Help"), 1, 1, 1)
+    GameTooltip:AddLine(Tr("Drag to move"), 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  mm:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  mm:SetScript("OnDragStart", function(self)
+    if InCombatLockdown() then return end
+    self:SetScript("OnUpdate", function()
+      local mx, my = Minimap:GetCenter()
+      local cx, cy = GetCursorPosition()
+      local sc = Minimap:GetEffectiveScale()
+      DB.minimapAngle = math.deg((math.atan2 or math.atan)(cy / sc - my, cx / sc - mx))
+      Spot()
+    end)
+  end)
+  mm:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+  Spot()
+  return mm
+end
+local function ShowMinimap()
+  if InCombatLockdown() then return end
+  local b = MinimapButton()
+  if b then b:SetShown(DB.minimap and true or false) end
+end
+
 local pending
 local function Write()
   if InCombatLockdown() then pending = true; return end
   pending = nil
   local body = Body()
   btn:SetAttribute("macrotext", body)
+  if mm then
+    mm:SetAttribute("macrotext1", body)
+    mm.icon:SetTexture((nextMount and nextMount.icon) or "Interface\\Icons\\Ability_Mount_RidingHorse")
+  end
   local idx = GetMacroIndexByName(MACRO)
   if idx and idx > 0 then
     pcall(EditMacro, idx, MACRO, "INV_Misc_QuestionMark", body)
@@ -291,6 +360,7 @@ ev:SetScript("OnEvent", function(_, e, a1)
       pcall(ev.RegisterEvent, ev, x)
     end
     wasMounted = IsMounted and IsMounted()
+    ShowMinimap()
     C_Timer.After(3, Reroll)
   elseif e == "PLAYER_REGEN_ENABLED" then
     if pending then Reroll() end
@@ -348,6 +418,9 @@ ns.HelpConfig = {
       tip = "A short chat line when you mount up: which mount and why it was picked.",
       get = Get("why"), set = Set("why") },
     { header = "General" },
+    { label = "Minimap Button", choices = { { "Show", "on" }, { "Hide", "off" } },
+      tip = "Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next.",
+      get = Get("minimap"), set = function(v) DB.minimap = (v == "on"); ShowMinimap() end },
   },
   report = function()
     local n = #Collect()
@@ -355,6 +428,7 @@ ns.HelpConfig = {
       "Lore " .. tostring(DB.lore) .. ", normal " .. tostring(DB.slow) .. ", fast " .. tostring(DB.fast) .. ", fav " .. tostring(DB.fav) }
   end,
   notes = {
+    { v = "1.0.1", "Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings" },
     { v = "1.0.0", "First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount" },
   },
 }

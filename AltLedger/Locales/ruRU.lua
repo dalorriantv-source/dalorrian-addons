@@ -126,4 +126,6 @@ ns.LOCALES.ruRU = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "Наведите на персонажа, чтобы узнать больше. Щёлкните столбец для сортировки, ещё раз, чтобы перевернуть",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "Щёлкните столбец ещё раз, чтобы перевернуть порядок (от большего к меньшему, потом наоборот). Стрелка показывает, по какому столбцу и в какую сторону отсортировано",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "Заголовки столбцов стоят на своей полосе с тонкими линиями между ними, так таблицу легче читать",
+  ["%s unread"] = "непрочитанных: %s",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "В колонке «Почта» только непрочитанные письма. Уже открытые видно при наведении на персонажа",
 } end

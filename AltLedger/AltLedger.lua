@@ -312,9 +312,10 @@ local function ScanMail()
   C = C or Char()
   if not (C and GetInboxNumItems) then return end
   local n = GetInboxNumItems() or 0
-  local m = { letters = n, items = {}, money = 0, when = time() }
+  local m = { letters = n, unread = 0, items = {}, money = 0, when = time() }
   for i = 1, n do
-    local _, _, _, _, money, _, days, hasItem = GetInboxHeaderInfo(i)
+    local _, _, _, _, money, _, days, hasItem, wasRead = GetInboxHeaderInfo(i)
+    if not wasRead then m.unread = m.unread + 1 end   -- (1.5.3) the Mail column counts only letters you haven't opened
     m.money = m.money + (tonumber(money) or 0)
     if days then
       local t = time() + days * 86400
@@ -359,6 +360,7 @@ local function Sent()
         if n:lower() == name:lower() and not (r == REALM and n == ME) then
           c.mail = c.mail or { letters = 0, items = {}, money = 0 }
           c.mail.letters = (c.mail.letters or 0) + 1
+          c.mail.unread = (c.mail.unread or 0) + 1
           c.mail.money = (c.mail.money or 0) + (o.money or 0)
           c.mail.items = c.mail.items or {}
           for id, k in pairs(o.items) do c.mail.items[id] = (c.mail.items[id] or 0) + k end
@@ -372,6 +374,7 @@ local function Sent()
   end
 end
 local function Letters(c) return c.mail and c.mail.letters or 0 end
+local function Unread(c) return c.mail and c.mail.unread or 0 end
 
 -- (1.4.1) item names were saved for every item any character ever carried and never let go. Once per login,
 -- only the names of items one of your characters still has (bags, bank, equipped or mail) are kept.
@@ -528,7 +531,7 @@ local function Chars()
     if k == "rested" then local r = RestedNow(c, e.me); return r and c.xpMax and r / c.xpMax or -1 end
     if k == "bags" then return c.bagFree or 0 end
     if k == "zone" then return c.zone or "" end
-    if k == "mail" then return Letters(c) + (c.mailNew and 0.5 or 0) end
+    if k == "mail" then return Unread(c) + (c.mailNew and 0.5 or 0) end
     if k == "played" then return c.played or 0 end
     if k == "profs" then local t = 0; for _, p in ipairs(c.profs or {}) do if not p.second then t = t + (p.rank or 0) end end; return t end
     return 0
@@ -814,6 +817,7 @@ local function CharTip(row, e)
       local nitems = 0
       for _, k in pairs(c.mail.items or {}) do nitems = nitems + k end
       GameTooltip:AddDoubleLine(Tr("Mail"), string.format(Tr("%s letters"), Letters(c)) .. (nitems > 0 and (", " .. string.format(Tr("%s items"), nitems)) or ""), GOLD[1], GOLD[2], GOLD[3], 1, 1, 1)
+      if Unread(c) > 0 then GameTooltip:AddDoubleLine(" ", string.format(Tr("%s unread"), Unread(c)), 1, 1, 1, 1, 0.82, 0) end
       if (c.mail.money or 0) > 0 then GameTooltip:AddDoubleLine(" ", Money(c.mail.money), 1, 1, 1, 1, 1, 1) end
       if c.mail.expires then
         local days = math.max(0, math.floor((c.mail.expires - time()) / 86400))
@@ -972,7 +976,7 @@ Refresh = function()
       r.cols[6]:SetText(c.played and Played(c.played) or "|cff666666-|r")
       r.cols[7]:SetText(ProfText(c))
       r.cols[8]:SetText(c.zone or "")
-      local L = Letters(c)
+      local L = Unread(c)
       if L > 0 then
         local soon = c.mail.expires and c.mail.expires - time() < 3 * 86400
         r.cols[9]:SetText(MAIL_ICON .. " " .. (soon and "|cffff6060" or "") .. L .. (soon and "|r" or ""))
@@ -1161,6 +1165,7 @@ ns.HelpConfig = {
       get = function() return nil end, set = function() Toggle("chars") end },
   },
   notes = {
+    { v = "1.5.3", "The Mail column shows only unread letters. Letters you already opened still show when you hover a character" },
     { v = "1.5.2", "Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way", "The column headers sit on their own band with thin lines between them, so the table is easier to read" },
     { v = "1.5.1", "Forgotten characters stay forgotten. With Baganator (Syndicator) installed, a character you forgot kept coming back the next time you logged in, because Baganator still had it saved. Log into that character again and it comes back on its own" },
     { v = "1.5.0", "Rested XP on characters you're not logged into is closer to the real number. Each time you log in, Alt Ledger checks its estimate against the game's real rested XP and learns the true rate (inns and the wild separately), and where you logged out is no longer misread while logging off" },

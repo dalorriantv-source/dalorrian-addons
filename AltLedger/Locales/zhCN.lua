@@ -125,4 +125,6 @@ ns.LOCALES.zhCN = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "鼠标移到角色上查看更多。点击列标题排序，再点一次反转顺序",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "再次点击列标题即可反转顺序（从高到低，然后从低到高）。箭头显示按哪一列、哪个方向排序",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "列标题现在位于单独的条带上，中间有细线分隔，表格更易阅读",
+  ["%s unread"] = "%s封未读",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "邮件栏只显示未读信件。已打开的信件在鼠标指向角色时仍会显示",
 } end

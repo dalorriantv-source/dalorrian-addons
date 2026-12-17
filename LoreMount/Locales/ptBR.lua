@@ -83,4 +83,10 @@ ns.LOCALES.ptBR = function() return {
   ["jungle cats"] = "felinos da selva",
   ["sea turtles"] = "tartarugas marinhas",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Primeira versão: uma macro que chama uma montaria diferente a cada vez, entre as suas e combinando com a zona onde você está. Filtre montarias normais ou rápidas e favoritas, ou tudo aleatório. Digite /loremount",
+  ["Minimap Button"] = "Botão do minimapa",
+  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clique esquerdo para montar, clique direito para Configurações e ajuda. O ícone é a sua próxima montaria.",
+  ["Left-click: ride"] = "Clique esquerdo: montar",
+  ["Right-click: Settings & Help"] = "Clique direito: Configurações e ajuda",
+  ["Drag to move"] = "Arraste para mover",
+  ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Botão do minimapa: clique esquerdo para montar, clique direito para Configurações e ajuda, arraste para mover. O ícone é a sua próxima montaria. Oculte nas Configurações",
 } end

@@ -82,4 +82,10 @@ ns.LOCALES.zhCN = function() return {
   ["jungle cats"] = "丛林猫科",
   ["sea turtles"] = "海龟",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "首个版本：一个宏，每次召唤不同的坐骑，从你拥有的坐骑里挑选符合所在区域的。可筛选普通或快速坐骑和收藏，或完全随机。输入 /loremount",
+  ["Minimap Button"] = "小地图按钮",
+  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "左键骑乘，右键打开设置与帮助。图标就是你下一匹坐骑。",
+  ["Left-click: ride"] = "左键：骑乘",
+  ["Right-click: Settings & Help"] = "右键：设置与帮助",
+  ["Drag to move"] = "拖动来移动",
+  ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "小地图按钮：左键骑乘，右键打开设置与帮助，拖动来移动。图标就是你下一匹坐骑。可在设置里隐藏",
 } end

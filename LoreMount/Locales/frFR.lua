@@ -79,4 +79,10 @@ ns.LOCALES.frFR = function() return {
   ["jungle cats"] = "félins de la jungle",
   ["sea turtles"] = "tortues de mer",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Première version : une macro qui appelle une monture différente à chaque fois, parmi les tiennes et selon la zone où tu es. Filtre montures normales ou rapides et favorites, ou tout au hasard. Tape /loremount",
+  ["Minimap Button"] = "Bouton de la minicarte",
+  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clic gauche pour monter, clic droit pour Réglages et aide. Son icône est ta prochaine monture.",
+  ["Left-click: ride"] = "Clic gauche : monter",
+  ["Right-click: Settings & Help"] = "Clic droit : Réglages et aide",
+  ["Drag to move"] = "Glisser pour déplacer",
+  ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Bouton de la minicarte : clic gauche pour monter, clic droit pour Réglages et aide, glisser pour le déplacer. Son icône est ta prochaine monture. Masquable dans les réglages",
 } end

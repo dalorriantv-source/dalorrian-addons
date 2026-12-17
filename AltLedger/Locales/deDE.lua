@@ -122,4 +122,6 @@ ns.LOCALES.deDE = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "Fahre über einen Charakter für mehr. Klicke eine Spalte zum Sortieren, nochmal zum Umdrehen",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "Klicke eine Spalte nochmal, um die Reihenfolge umzudrehen (höchster zuerst, dann niedrigster zuerst). Ein Pfeil zeigt, nach welcher Spalte sortiert ist und in welche Richtung",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "Die Spaltenköpfe liegen auf einem eigenen Streifen mit dünnen Linien dazwischen, so ist die Tabelle leichter zu lesen",
+  ["%s unread"] = "%s ungelesen",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "Die Post-Spalte zeigt nur ungelesene Briefe. Schon geöffnete Briefe siehst du weiter, wenn du mit der Maus über einen Charakter fährst",
 } end

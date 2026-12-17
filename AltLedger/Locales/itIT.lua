@@ -125,4 +125,6 @@ ns.LOCALES.itIT = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "Passa sopra un personaggio per vedere di più. Clicca una colonna per ordinare, di nuovo per invertire",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "Clicca di nuovo una colonna per invertire l'ordine (dal più alto al più basso, poi il contrario). Una freccia mostra per quale colonna è ordinato e in che verso",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "Le intestazioni delle colonne stanno su una fascia tutta loro con linee sottili in mezzo, così la tabella si legge meglio",
+  ["%s unread"] = "%s da leggere",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "La colonna Posta mostra solo le lettere non lette. Quelle già aperte si vedono ancora passando il mouse su un personaggio",
 } end

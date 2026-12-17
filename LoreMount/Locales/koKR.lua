@@ -83,4 +83,10 @@ ns.LOCALES.koKR = function() return {
   ["jungle cats"] = "정글 고양이",
   ["sea turtles"] = "바다거북",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "첫 버전: 탈 때마다 다른 탈것을 부르는 매크로 하나, 가진 탈것 중에서 지금 지역에 맞게 골라요. 일반 또는 빠른 탈것, 즐겨찾기로 거르거나 완전 무작위로. /loremount 입력",
+  ["Minimap Button"] = "미니맵 버튼",
+  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "왼쪽 클릭으로 탑승, 오른쪽 클릭으로 설정 및 도움말. 아이콘은 다음에 탈 탈것이에요.",
+  ["Left-click: ride"] = "왼쪽 클릭: 탑승",
+  ["Right-click: Settings & Help"] = "오른쪽 클릭: 설정 및 도움말",
+  ["Drag to move"] = "끌어서 이동",
+  ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "미니맵 버튼: 왼쪽 클릭으로 탑승, 오른쪽 클릭으로 설정 및 도움말, 끌어서 이동. 아이콘은 다음에 탈 탈것이에요. 설정에서 숨길 수 있어요",
 } end

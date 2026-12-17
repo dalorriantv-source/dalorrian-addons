@@ -126,4 +126,6 @@ ns.LOCALES.ptBR = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "Passe o mouse num personagem para ver mais. Clique numa coluna para ordenar, de novo para inverter",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "Clique de novo numa coluna para inverter a ordem (do maior para o menor, depois o contrário). Uma seta mostra por qual coluna está ordenado e em que sentido",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "Os cabeçalhos das colunas ficam numa faixa própria com linhas finas entre eles, então a tabela fica mais fácil de ler",
+  ["%s unread"] = "%s não lidas",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "A coluna Correio mostra só cartas não lidas. As que você já abriu ainda aparecem ao passar o mouse num personagem",
 } end

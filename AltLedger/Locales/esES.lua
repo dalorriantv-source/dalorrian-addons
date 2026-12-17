@@ -125,4 +125,6 @@ ns.LOCALES.esES = function() return {
   ["Hover a character for more. Click a column to sort, click it again to flip the order"] = "Pasa el ratón por un personaje para ver más. Haz clic en una columna para ordenar, otra vez para invertir",
   ["Click a column again to flip the order (highest to lowest, then lowest to highest). An arrow shows which column the list is sorted by and which way"] = "Haz clic otra vez en una columna para invertir el orden (de mayor a menor, luego de menor a mayor). Una flecha muestra por qué columna se ordena y en qué sentido",
   ["The column headers sit on their own band with thin lines between them, so the table is easier to read"] = "Los encabezados de columna van en su propia franja con líneas finas entre ellos, así la tabla se lee mejor",
+  ["%s unread"] = "%s sin leer",
+  ["The Mail column shows only unread letters. Letters you already opened still show when you hover a character"] = "La columna Correo muestra solo cartas sin leer. Las cartas que ya abriste siguen apareciendo al pasar el ratón por un personaje",
 } end

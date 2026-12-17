@@ -83,4 +83,10 @@ ns.LOCALES.ruRU = function() return {
   ["jungle cats"] = "кошки джунглей",
   ["sea turtles"] = "морские черепахи",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Первая версия: макрос, который каждый раз вызывает другой транспорт из твоих, подходящий к зоне, где ты. Фильтр по обычным или быстрым и избранным, или совсем случайно. Введи /loremount",
+  ["Minimap Button"] = "Кнопка у миникарты",
+  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "ЛКМ, чтобы сесть, ПКМ для настроек и помощи. Значок показывает следующий транспорт.",
+  ["Left-click: ride"] = "ЛКМ: сесть",
+  ["Right-click: Settings & Help"] = "ПКМ: настройки и помощь",
+  ["Drag to move"] = "Перетащи, чтобы сдвинуть",
+  ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Кнопка у миникарты: ЛКМ, чтобы сесть, ПКМ для настроек и помощи, перетащи, чтобы сдвинуть. Значок показывает следующий транспорт. Скрыть можно в настройках",
 } end
