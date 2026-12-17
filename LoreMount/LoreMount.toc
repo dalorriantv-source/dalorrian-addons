@@ -2,7 +2,7 @@
 ## Title: Dalorrian's Lore Mount
 ## Notes: One macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in: a frostsaber in Winterspring, a kodo in Mulgore, a ram in Dun Morogh. Filter by normal or fast mounts and favorites. Type /loremount
 ## Author: Dalorrian
-## Version: 1.0.2
+## Version: 1.1.0
 ## IconTexture: Interface\Icons\Ability_Mount_RidingHorse
 ## AddonCompartmentFunc: LoreMount_OnCompartmentClick
 ## SavedVariables: LoreMountDB, LoreMount_Lang

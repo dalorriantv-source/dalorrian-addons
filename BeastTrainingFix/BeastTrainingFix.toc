@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: Dalorrian's Beast Training Fix
+## Notes: The Available filter in Beast Training still lists skills your pet already knows. This hides them, so you only see what your pet can learn. Type /btfix
+## Author: Dalorrian
+## Version: 1.0.0
+## IconTexture: Interface\Icons\Ability_Hunter_BeastTraining
+## AddonCompartmentFunc: BeastTrainingFix_OnCompartmentClick
+## SavedVariables: BeastTrainingFixDB, BeastTrainingFix_Lang
+
+Lang.lua
+Locales\deDE.lua
+Locales\frFR.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\ptBR.lua
+Locales\itIT.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+Help.lua
+BeastTrainingFix.lua

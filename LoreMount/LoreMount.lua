@@ -8,36 +8,124 @@
 local ADDON, ns = ...
 local issecretvalue = issecretvalue or function() return false end
 local DB
-local DEFAULTS = { lore = true, slow = true, fast = true, fav = false, why = false, minimap = true }
+local DEFAULTS = { lore = true, slow = true, fast = true, fav = false, why = true, minimap = true }
 local P = ns.print or print
 local Tr = ns.Tr or function(s) return s end
 local function Say(msg) P("|cffffd100Lore Mount:|r " .. msg) end
 local MACRO = "LoreMount"
 
 ---------------------------------------------------------------------------
--- Lore: which mount families belong where. Zones are the game's map IDs.
+-- (1.1.0) the lore: each kind of mount, where it belongs and a few lines about it from the game's own history.
+-- The line shows in chat when you mount up (Lore Line in settings). Zones are map IDs; zoneNames match a zone's
+-- English name for WoW: Forever's new zones.
 ---------------------------------------------------------------------------
 local KALIMDOR, EASTERN = 1414, 1415
 local FAMILY = {
-  horse  = { cont = EASTERN,  race = "Human",    zones = { 1429, 1436, 1433, 1431, 1453, 1424, 1417, 1461 }, name = "Stormwind horses" },
-  ram    = { cont = EASTERN,  race = "Dwarf",    zones = { 1426, 1455, 1432, 1437, 1416, 1459, 1418, 1427 }, name = "Ironforge rams" },
-  mech   = { cont = EASTERN,  race = "Gnome",    zones = { 1426, 1455, 1418, 1427, 1446 }, name = "gnome mechanostriders" },
-  saber  = { cont = KALIMDOR, race = "NightElf", zones = { 1438, 1457, 1439, 1440, 1452, 1450, 1448, 1442 }, name = "night elf sabers" },
-  wolf   = { cont = KALIMDOR, race = "Orc",      zones = { 1411, 1454, 1413, 1440, 1416, 1459, 1460, 1442 }, name = "orc wolves" },
-  raptor = { cont = KALIMDOR, race = "Troll",    zones = { 1411, 1454, 1413, 1434, 1449, 1445, 1437, 1425 }, name = "troll raptors" },
-  kodo   = { cont = KALIMDOR, race = "Tauren",   zones = { 1412, 1456, 1413, 1443, 1441, 1444, 1445 }, name = "tauren kodos" },
-  undead = { cont = EASTERN,  race = "Scourge",  zones = { 1420, 1458, 1421, 1422, 1423, 1430, 1419 }, name = "Forsaken horses" },
-  fel    = { cont = nil,      race = nil,        zones = { 1419, 1428, 1448, 1423, 1430, 1427 }, name = "fel steeds" },
-  qiraji = { cont = KALIMDOR, race = nil,        zones = { 1451, 1446 }, name = "Qiraji tanks" },
-  tiger  = { cont = nil,      race = nil,        zones = { 1434, 1435, 1444, 1449 }, name = "jungle cats" },
-  turtle = { cont = nil,      race = nil,        zones = { 1446, 1447, 1434, 1445 }, name = "sea turtles" },
+  horse  = { cont = EASTERN,  race = "Human",    zones = { 1429, 1436, 1433, 1431, 1453, 1424, 1417, 1461 },
+    lore = { "Stormwind bred these horses for the long roads of Elwynn, and the long roads have outlived better kings.",
+             "The Westfall farmers fed horses like this one before the Defias burned the fields. A horse remembers who fed it. So do men.",
+             "Elwynn grass, Stormwind iron, and a saddle worn smooth by riders who never came home. Ride it well." } },
+  ram    = { cont = EASTERN,  race = "Dwarf",    zones = { 1426, 1455, 1432, 1437, 1416, 1459, 1418, 1427 },
+    lore = { "The rams of Dun Morogh climb where no horse dares, and the dwarves of Ironforge never trusted a beast that fears the cold.",
+             "Bred in the shadow of the Great Forge, it smells of snow and smoke. It will carry you through both.",
+             "A ram does not ask where the road goes. It asks only how steep." } },
+  mech   = { cont = EASTERN,  race = "Gnome",    zones = { 1426, 1455, 1418, 1427, 1446 },
+    lore = { "Gnomeregan fell to its own poisoned air, but its tinkers saved what they could carry. They carried this.",
+             "No hay, no fear, and no mercy for a poorly greased gear. The gnomes call it progress." } },
+  saber  = { cont = KALIMDOR, race = "NightElf", zones = { 1438, 1457, 1439, 1440, 1452, 1450, 1448, 1442 },
+    lore = { "The Sentinels ride these cats through moonlit woods where the trees are older than any kingdom of men.",
+             "Frostsabers hunt the snows of Winterspring, where the snow keeps every secret. This one keeps yours.",
+             "Elune watches the night. The saber watches everything else." } },
+  wolf   = { cont = KALIMDOR, race = "Orc",      zones = { 1411, 1454, 1413, 1440, 1416, 1459, 1460, 1442 },
+    lore = { "The orcs rode wolves out of a dying world and into this one. They have not forgotten the debt, and neither have the wolves.",
+             "In Durotar a wolf is not a mount. It is a brother who runs on four legs and bites first.",
+             "The Frostwolves say a warrior is only as loyal as his wolf. Few warriors measure up." } },
+  raptor = { cont = KALIMDOR, race = "Troll",    zones = { 1411, 1454, 1413, 1434, 1449, 1445, 1437, 1425 },
+    lore = { "The Darkspear raised raptors on the Echo Isles, where a clever beast eats and a slow one is eaten.",
+             "Trolls say every raptor remembers the taste of its first rider. It is better not to ask how they know.",
+             "Out of the green dark of Stranglethorn it came, all teeth and hunger, and it chose to carry you instead of eating you. For now." } },
+  kodo   = { cont = KALIMDOR, race = "Tauren",   zones = { 1412, 1456, 1413, 1443, 1441, 1444, 1445 },
+    lore = { "The kodo walked the plains of Mulgore before the tauren had a name for the sky. Slow, patient, and very hard to kill.",
+             "When a kodo grows old it walks alone to the Kodo Graveyard in Desolace. None know how it finds the way. It always does.",
+             "The Earth Mother made the kodo heavy so the wind could not take it. The tauren say the same of a good heart." } },
+  undead = { cont = EASTERN,  race = "Scourge",  zones = { 1420, 1458, 1421, 1422, 1423, 1430, 1419 },
+    lore = { "It died once, in the plague years of Lordaeron. The Forsaken raised it as they raised themselves, and gave it no choice in the matter.",
+             "It does not tire, it does not eat, and it does not love you. In Tirisfal, that passes for loyalty.",
+             "Bone, old leather and the cold green light of the Undercity. The living give it a wide road." } },
+  fel    = { zones = { 1419, 1428, 1448, 1423, 1430, 1427 },
+    lore = { "Bound from the Twisting Nether by a warlock's will. Loosen that will for a heartbeat and it will remember what it is.",
+             "It leaves scorched hoofprints that the grass will not grow back over. Some roads are better left unremembered." } },
+  qiraji = { cont = KALIMDOR, zones = { 1451, 1446 },
+    lore = { "Bred by the Qiraji to carry the armies of Ahn'Qiraj. The Scarab Gong rang once, and Silithus has not slept since.",
+             "The sands of Silithus gave it up only after a war. They still hum when it passes." } },
+  tiger  = { zones = { 1434, 1435, 1444, 1449 },
+    lore = { "The Gurubashi kept their great cats in the jungles of Stranglethorn, and the jungle kept the Gurubashi. Neither was ever truly tame." } },
+  turtle = { zones = { 1446, 1447, 1434, 1445 },
+    lore = { "Slower than gossip and older than most grudges. The sea gave it up, and one day the sea will want it back." } },
+  gale   = { zoneNames = { "Zephras Isle" },
+    lore = { "Galestriders are sold at the Fairweather Stables on Zephras Isle. Genn Fairweather swears they choose their riders. He sells them anyway.",
+             "Long-legged and storm-colored, it walks as if the ground were an afterthought." } },
+  devil  = { cont = KALIMDOR, zones = { 1449 },
+    lore = { "In Un'Goro the devilsaur is king, and kings do not ask leave. Whoever first saddled this one was braver than you.",
+             "The ground shakes before it arrives. Wise beasts are gone before it does." } },
+  warden = { cont = KALIMDOR, race = "NightElf", zones = { 1440, 1448, 1452, 1438, 1457, 1439 },
+    lore = { "The Wardens hunt the night elves' worst betrayers to the ends of the world. Their sabers do not stop for walls." } },
+  druid  = { cont = KALIMDOR, zones = { 1450, 1448, 1452, 1440 },
+    lore = { "The druids of Moonglade say such beasts carry the Emerald Dream on their antlers. Ride gently, and it may share a little." } },
+  spirit = { zones = { 1452, 1416, 1459 },
+    lore = { "Made of spirit and cold starlight, it leaves no prints in the snow. The dead ride such things. So, it seems, do you.",
+             "Some say the spirit beasts remember the world before the Sundering. They are not telling." } },
+  rooster = { zones = { 1429, 1436, 1413 },
+    lore = { "Every farm from Goldshire to the Crossroads has a rooster who believes himself a warlord. This one was right." } },
+  ravasaur = { cont = KALIMDOR, zones = { 1449, 1413, 1411 },
+    lore = { "Venomhide ravasaurs hunt the green deeps of Un'Goro, and their bite sours the blood. The trolls who tamed them lost fingers. Some lost more." } },
+  paladin = { zones = {},
+    lore = { "Earned on the road of the Light, not bought in any market. The Silver Hand gave such horses only to those who bled for them." } },
 }
-for _, f in pairs(FAMILY) do f.set = {}; for _, z in ipairs(f.zones) do f.set[z] = true end end
+for _, f in pairs(FAMILY) do
+  f.set = {}; for _, z in ipairs(f.zones or {}) do f.set[z] = true end
+  f.names = {}; for _, n in ipairs(f.zoneNames or {}) do f.names[n:lower()] = true end
+end
+-- a few mounts with a story of their own (spell ID or a word in the name): their own line and their own places
+local SPECIAL = {
+  { spell = 17481, words = { "deathcharger", "rivendare" }, zones = { 1423, 1422 },
+    lore = "Baron Rivendare rode this beast through the burning streets of Stratholme. He is dead now. It is not." },
+  { spell = 23509, words = { "frostwolf" }, zones = { 1459, 1416 },
+    lore = "Bred in the snows of Alterac Valley, where the Frostwolf clan has held its ground against the Stormpike longer than either will admit." },
+  { spell = 23510, words = { "stormpike" }, zones = { 1459, 1416 },
+    lore = "The Stormpike dwarves ride these rams up the frozen passes of Alterac Valley. Fewer come down than went up." },
+  { spell = 17229, words = { "winterspring frostsaber" }, zones = { 1452 },
+    lore = "Earned from the Wintersaber Trainers of Frostsaber Rock after long, cold service. They do not give them freely, and they do not give them twice." },
+  { spell = 24242, words = { "razzashi" }, zones = { 1434 },
+    lore = "Taken from Zul'Gurub, where Hakkar's priests bred raptors for the Blood God. The Blood God wanted it back. He did not get it." },
+  { spell = 24252, words = { "zulian" }, zones = { 1434 },
+    lore = "Taken from Zul'Gurub, where Hakkar's priests kept the great tigers. The Blood God wanted it back. He did not get it." },
+  { spells = { 22717, 22718, 22719, 22720, 22721, 22722, 22723, 22724 }, words = { "black war" }, zones = { 1460, 1461, 1459, 1416, 1417, 1440 },
+    lore = "Bought with blood on the fields of Warsong, Arathi and Alterac. Every scar on its hide is a story someone did not live to tell." },
+  { words = { "pack kodo", "caravan kodo" }, zones = { 1413, 1433 },
+    lore = "The traders of the Barrens load the pack kodo until it groans, and still it outwalks them. Merchant's favor, earned one crate at a time." },
+  { words = { "wolf pack" }, zones = { 1459, 1416, 1452 },
+    lore = "The pack runs together or not at all. Call your friends close; the spirits are listening." },
+}
+local SPEC_BY_SPELL = {}
+for _, s in ipairs(SPECIAL) do
+  s.set = {}; for _, z in ipairs(s.zones) do s.set[z] = true end
+  if s.spell then SPEC_BY_SPELL[s.spell] = s end
+  for _, id in ipairs(s.spells or {}) do SPEC_BY_SPELL[id] = s end
+end
+local function SpecialOf(spell, name)
+  if SPEC_BY_SPELL[spell] then return SPEC_BY_SPELL[spell] end
+  local n = type(name) == "string" and name:lower() or ""
+  for _, s in ipairs(SPECIAL) do
+    for _, w in ipairs(s.words or {}) do if n:find(w, 1, true) then return s end end
+  end
+end
 
 -- mount spells -> family (Classic mounts); anything else is sorted by its name, or rides anywhere
 local SPELL = {}
 local function Fam(f, ...) for _, id in ipairs({ ... }) do SPELL[id] = f end end
-Fam("horse", 458, 470, 472, 6648, 16082, 16083, 23227, 23228, 23229, 22717, 13819, 23214)
+Fam("horse", 458, 470, 472, 6648, 16082, 16083, 23227, 23228, 23229, 22717)
+Fam("paladin", 13819, 23214)
 Fam("ram", 6777, 6898, 6899, 23238, 23239, 23240, 22720, 17460, 17461, 23510)
 Fam("mech", 10873, 10969, 15779, 15780, 17453, 17454, 23222, 23223, 23225, 22719, 17459)
 Fam("saber", 8394, 10789, 10793, 23219, 23221, 23338, 22723, 16055, 16056, 17229, 10790)
@@ -49,10 +137,13 @@ Fam("fel", 5784, 23161)
 Fam("qiraji", 25863, 25953, 26054, 26055, 26056, 26655)
 Fam("tiger", 24252)
 Fam("turtle", 30174)
+-- by name, for WoW: Forever's own mounts and anything else (checked in this order)
 local WORDS = {
-  { "skeletal", "undead" }, { "deathcharger", "undead" }, { "dreadsteed", "fel" }, { "felsteed", "fel" },
+  { "galestrider", "gale" }, { "devilsaur", "devil" }, { "ravasaur", "ravasaur" }, { "warden", "warden" },
+  { "moose", "druid" }, { "stag", "druid" }, { "spectral", "spirit" }, { "rooster", "rooster" },
+  { "forsaken", "undead" }, { "skeletal", "undead" }, { "deathcharger", "undead" }, { "dreadsteed", "fel" }, { "felsteed", "fel" },
   { "qiraji", "qiraji" }, { "kodo", "kodo" }, { "mechanostrider", "mech" }, { "battlestrider", "mech" },
-  { "saber", "saber" }, { "wolf", "wolf" }, { "howler", "wolf" }, { "raptor", "raptor" }, { "ram", "ram" },
+  { "saber", "saber" }, { "prideclaw", "saber" }, { "wolf", "wolf" }, { "howler", "wolf" }, { "raptor", "raptor" }, { "ram", "ram" },
   { "tiger", "tiger" }, { "panther", "tiger" }, { "turtle", "turtle" },
   { "horse", "horse" }, { "stallion", "horse" }, { "steed", "horse" }, { "mare", "horse" }, { "palomino", "horse" },
   { "pinto", "horse" }, { "charger", "horse" },
@@ -152,17 +243,21 @@ local function Here()
   while map and map > 0 and guard < 8 do
     chain[#chain + 1] = map
     local info = C_Map.GetMapInfo(map)
+    if info and type(info.name) == "string" then chain.names = chain.names or {}; chain.names[info.name:lower()] = true end
     map = info and info.parentMapID
     guard = guard + 1
   end
   return chain
 end
 local function Score(m, chain, race)
+  local sp = m.special
+  if sp then for _, id in ipairs(chain) do if sp.set[id] then return 4, FAMILY[m.fam or ""] end end end
   local f = FAMILY[m.fam or ""]
   if not f then return 0, nil end
   for _, id in ipairs(chain) do
     if f.set[id] then return 3, f end
   end
+  for n in pairs(chain.names or {}) do if f.names[n] then return 3, f end end
   local s = 0
   for _, id in ipairs(chain) do if f.cont and f.cont == id then s = 1 end end
   if f.race and f.race == race then s = s + 0.5 end
@@ -179,6 +274,7 @@ local function Pick()
   for _, m in ipairs(all) do
     if m.usable ~= false then
       m.fam = FamilyOf(m.spell, m.name)
+      m.special = SpecialOf(m.spell, m.name)
       m.speed = Speed(m.spell, m.name)
       local okSpeed = (m.speed >= 100 and DB.fast) or (m.speed < 100 and DB.slow)
       local okFav = not DB.fav or m.fav or m.item   -- bag mounts can't be favorites
@@ -191,7 +287,6 @@ local function Pick()
   end
   if #pool == 0 then nextMount, why = nil, nil; return end
   local choices = pool
-  local label
   if DB.lore then
     local chain = Here()
     local _, race = UnitRace("player")
@@ -205,9 +300,6 @@ local function Pick()
       for _, m in ipairs(pool) do if m.score < best and m.score > second then second = m.score end end
       for _, m in ipairs(pool) do if m.score == second then choices[#choices + 1] = m end end
     end
-    if best >= 3 then label = "fits this zone"
-    elseif best >= 1 then label = "from this continent"
-    elseif best > 0 then label = "from your homeland" end
   end
   -- not the same one twice in a row, when there's a choice
   if #choices > 1 then
@@ -216,7 +308,11 @@ local function Pick()
     if #keep > 0 then choices = keep end
   end
   nextMount = choices[math.random(#choices)]
-  why = label and (nextMount.f and nextMount.f.name and (Tr(nextMount.f.name) .. ", " .. Tr(label)) or Tr(label)) or Tr("random pick")
+  -- its lore line: its own story if it has one, else one of its kind's
+  local f = FAMILY[nextMount.fam or ""]
+  if nextMount.special then why = nextMount.special.lore
+  elseif f and f.lore then why = f.lore[math.random(#f.lore)]
+  else why = "Its lineage is not written in any book in Azeroth. Perhaps you will be the one to write it." end
 end
 
 ---------------------------------------------------------------------------
@@ -228,9 +324,9 @@ btn:Hide()
 local function Body()
   if not nextMount then return "/run print(\"Lore Mount: no mount to ride yet\")" end
   if nextMount.item then
-    return "#showtooltip item:" .. nextMount.item .. "\n/dismount [mounted]\n/stopmacro [mounted]\n/use item:" .. nextMount.item
+    return "/dismount [mounted]\n/stopmacro [mounted]\n/use item:" .. nextMount.item
   end
-  return "#showtooltip " .. nextMount.cast .. "\n/dismount [mounted]\n/stopmacro [mounted]\n/cast " .. nextMount.cast
+  return "/dismount [mounted]\n/stopmacro [mounted]\n/cast " .. nextMount.cast
 end
 ---------------------------------------------------------------------------
 -- (1.0.1) minimap button, right-click is Settings & Help, drag to move it around the map
@@ -271,10 +367,6 @@ local function MinimapButton()
   mm:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine("Lore Mount")
-    if nextMount then
-      GameTooltip:AddLine(string.format(Tr("next up: %s (%s, %s)"), nextMount.name or "?",
-        (nextMount.speed or 60) >= 100 and Tr("fast") or Tr("normal"), why or ""), 1, 0.82, 0, true)
-    end
     GameTooltip:AddLine(Tr("Left-click: get the macro to drop on a bar"), 1, 1, 1)
     GameTooltip:AddLine(Tr("Right-click: Settings & Help"), 1, 1, 1)
     GameTooltip:AddLine(Tr("Drag to move"), 0.6, 0.6, 0.6)
@@ -308,11 +400,10 @@ local function Write()
   local body = Body()
   btn:SetAttribute("macrotext", body)
   if mm then
-    mm.icon:SetTexture((nextMount and nextMount.icon) or "Interface\\Icons\\Ability_Mount_RidingHorse")
   end
   local idx = GetMacroIndexByName(MACRO)
   if idx and idx > 0 then
-    pcall(EditMacro, idx, MACRO, "INV_Misc_QuestionMark", body)
+    pcall(EditMacro, idx, MACRO, "Ability_Mount_RidingHorse", body)
   end
 end
 local function Reroll()
@@ -326,8 +417,8 @@ local function MakeMacro()
   if InCombatLockdown() then Say(Tr("can't make the macro in combat")); return end
   local idx = GetMacroIndexByName(MACRO)
   if not idx or idx == 0 then
-    local ok, made = pcall(CreateMacro, MACRO, "INV_Misc_QuestionMark", Body(), true)
-    if not ok or not made then ok, made = pcall(CreateMacro, MACRO, "INV_Misc_QuestionMark", Body(), false) end
+    local ok, made = pcall(CreateMacro, MACRO, "Ability_Mount_RidingHorse", Body(), true)
+    if not ok or not made then ok, made = pcall(CreateMacro, MACRO, "Ability_Mount_RidingHorse", Body(), false) end
     if not ok or not made then Say(Tr("no room for a new macro: delete one in /macro and try again")); return end
     idx = made
   end
@@ -337,10 +428,10 @@ local function MakeMacro()
 end
 ns.MakeMacro = MakeMacro
 
-local function Tell()
-  if not nextMount then Say(Tr("no mount to ride yet")); return end
-  local sp = nextMount.speed and (nextMount.speed >= 100 and Tr("fast") or Tr("normal")) or ""
-  Say(string.format(Tr("next up: %s (%s, %s)"), nextMount.name or "?", sp, why or ""))
+local function Tell(m, line)
+  m, line = m or nextMount, line or why
+  if not m then Say(Tr("no mount to ride yet")); return end
+  P("|cffffd100" .. (m.name or "?") .. ":|r |cffe8dcc0" .. Tr(line or "") .. "|r")
 end
 
 ---------------------------------------------------------------------------
@@ -356,6 +447,8 @@ ev:SetScript("OnEvent", function(_, e, a1)
     LoreMountDB = LoreMountDB or {}
     DB = LoreMountDB
     for k, v in pairs(DEFAULTS) do if DB[k] == nil then DB[k] = v end end
+    -- (1.1.0) the lore line is the point now: on for everyone once, then it's your choice
+    if not DB.lore110 then DB.lore110 = true; DB.why = true end
   elseif e == "PLAYER_LOGIN" then
     btn:RegisterForClicks((GetCVarBool and GetCVarBool("ActionButtonUseKeyDown")) and "AnyDown" or "AnyUp")
     for _, x in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_REGEN_ENABLED", "PLAYER_MOUNT_DISPLAY_CHANGED", "UNIT_AURA",
@@ -375,7 +468,7 @@ ev:SetScript("OnEvent", function(_, e, a1)
       -- you just got on the picked mount: remember it, say why if asked, and pick the nextMount one
       if nextMount then
         DB.last = nextMount.spell
-        if DB.why then Tell() end
+        if DB.why then Tell(nextMount, why) end
       end
       C_Timer.After(0.5, Reroll)
     end
@@ -417,12 +510,12 @@ ns.HelpConfig = {
     { label = "Favorites Only", choices = { { "On", "on" }, { "Off", "off" } },
       tip = "Only mounts you marked as favorites in your mount collection.",
       get = Get("fav"), set = Set("fav") },
-    { label = "Say Why", choices = { { "Show", "on" }, { "Hide", "off" } },
-      tip = "A short chat line when you mount up: which mount and why it was picked.",
+    { label = "Lore Line", choices = { { "Show", "on" }, { "Hide", "off" } },
+      tip = "When you mount up, a line in chat tells that mount's story from the history of Azeroth.",
       get = Get("why"), set = Set("why") },
     { header = "General" },
     { label = "Minimap Button", choices = { { "Show", "on" }, { "Hide", "off" } },
-      tip = "Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next.",
+      tip = "Left-click it to get the macro, right-click for Settings & Help.",
       get = Get("minimap"), set = function(v) DB.minimap = (v == "on"); ShowMinimap() end },
   },
   report = function()
@@ -431,6 +524,7 @@ ns.HelpConfig = {
       "Lore " .. tostring(DB.lore) .. ", normal " .. tostring(DB.slow) .. ", fast " .. tostring(DB.fast) .. ", fav " .. tostring(DB.fav) }
   end,
   notes = {
+    { v = "1.1.0", "Every mount now has its lore: when you mount up, a line in chat tells its story from the history of Azeroth, and that story helps pick where it belongs. WoW: Forever's own mounts (galestriders, devilsaurs, warden sabers, spectral mounts and more) are known too. The macro and minimap button keep one mount picture instead of showing the next mount" },
     { v = "1.0.2", "Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help" },
     { v = "1.0.1", "Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings" },
     { v = "1.0.0", "First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount" },
