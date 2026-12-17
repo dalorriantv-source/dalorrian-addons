@@ -233,19 +233,19 @@ local function Body()
   return "#showtooltip " .. nextMount.cast .. "\n/dismount [mounted]\n/stopmacro [mounted]\n/cast " .. nextMount.cast
 end
 ---------------------------------------------------------------------------
--- (1.0.1) minimap button: left-click rides the next mount (it shows that mount's icon), right-click is
--- Settings & Help, drag to move it around the map
+-- (1.0.1) minimap button, right-click is Settings & Help, drag to move it around the map
+-- (1.0.2) left-click puts the LoreMount macro on your cursor to drop on a bar (it used to try to ride, which
+-- a minimap button can't do reliably); its icon is the mount you'll get next
 ---------------------------------------------------------------------------
 local mm
 local function MinimapButton()
   if mm or not Minimap then return mm end
-  mm = CreateFrame("Button", "LoreMountMinimapButton", Minimap, "SecureActionButtonTemplate")
+  mm = CreateFrame("Button", "LoreMountMinimapButton", Minimap)
   mm:SetSize(31, 31)
   mm:SetFrameStrata("MEDIUM")
   mm:SetFrameLevel(8)
   mm:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   mm:RegisterForDrag("LeftButton")
-  mm:SetAttribute("type1", "macro")
   mm:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
   mm.icon = mm:CreateTexture(nil, "ARTWORK")
   mm.icon:SetTexture("Interface\\Icons\\Ability_Mount_RidingHorse")
@@ -261,8 +261,12 @@ local function MinimapButton()
     mm:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
   end
   mm.Spot = Spot
-  mm:SetScript("PostClick", function(_, button)
-    if button == "RightButton" and ns.OpenHelp then ns.OpenHelp() end
+  mm:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then
+      if ns.OpenHelp then ns.OpenHelp() end
+    elseif ns.MakeMacro then
+      ns.MakeMacro()
+    end
   end)
   mm:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -271,7 +275,7 @@ local function MinimapButton()
       GameTooltip:AddLine(string.format(Tr("next up: %s (%s, %s)"), nextMount.name or "?",
         (nextMount.speed or 60) >= 100 and Tr("fast") or Tr("normal"), why or ""), 1, 0.82, 0, true)
     end
-    GameTooltip:AddLine(Tr("Left-click: ride"), 1, 1, 1)
+    GameTooltip:AddLine(Tr("Left-click: get the macro to drop on a bar"), 1, 1, 1)
     GameTooltip:AddLine(Tr("Right-click: Settings & Help"), 1, 1, 1)
     GameTooltip:AddLine(Tr("Drag to move"), 0.6, 0.6, 0.6)
     GameTooltip:Show()
@@ -304,7 +308,6 @@ local function Write()
   local body = Body()
   btn:SetAttribute("macrotext", body)
   if mm then
-    mm:SetAttribute("macrotext1", body)
     mm.icon:SetTexture((nextMount and nextMount.icon) or "Interface\\Icons\\Ability_Mount_RidingHorse")
   end
   local idx = GetMacroIndexByName(MACRO)
@@ -419,7 +422,7 @@ ns.HelpConfig = {
       get = Get("why"), set = Set("why") },
     { header = "General" },
     { label = "Minimap Button", choices = { { "Show", "on" }, { "Hide", "off" } },
-      tip = "Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next.",
+      tip = "Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next.",
       get = Get("minimap"), set = function(v) DB.minimap = (v == "on"); ShowMinimap() end },
   },
   report = function()
@@ -428,6 +431,7 @@ ns.HelpConfig = {
       "Lore " .. tostring(DB.lore) .. ", normal " .. tostring(DB.slow) .. ", fast " .. tostring(DB.fast) .. ", fav " .. tostring(DB.fav) }
   end,
   notes = {
+    { v = "1.0.2", "Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help" },
     { v = "1.0.1", "Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings" },
     { v = "1.0.0", "First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount" },
   },

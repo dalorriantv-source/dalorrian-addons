@@ -83,9 +83,10 @@ ns.LOCALES.zhTW = function() return {
   ["sea turtles"] = "海龜",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "首個版本：一個巨集，每次召喚不同的坐騎，從你擁有的坐騎裡挑選符合所在區域的。可篩選普通或快速坐騎和最愛，或完全隨機。輸入 /loremount",
   ["Minimap Button"] = "小地圖按鈕",
-  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "左鍵騎乘，右鍵打開設定與說明。圖示就是你下一匹坐騎。",
-  ["Left-click: ride"] = "左鍵：騎乘",
   ["Right-click: Settings & Help"] = "右鍵：設定與說明",
   ["Drag to move"] = "拖曳來移動",
   ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "小地圖按鈕：左鍵騎乘，右鍵打開設定與說明，拖曳來移動。圖示就是你下一匹坐騎。可在設定裡隱藏",
+  ["Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next."] = "左鍵取得巨集，右鍵打開設定與說明。圖示就是你下一匹坐騎。",
+  ["Left-click: get the macro to drop on a bar"] = "左鍵：取得巨集，拖到快捷列",
+  ["Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help"] = "小地圖按鈕：左鍵現在把 LoreMount 巨集放到游標上，可以拖到快捷列。右鍵仍然打開設定與說明",
 } end

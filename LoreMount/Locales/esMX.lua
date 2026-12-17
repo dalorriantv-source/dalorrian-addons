@@ -82,9 +82,10 @@ ns.LOCALES.esMX = function() return {
   ["sea turtles"] = "tortugas marinas",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Primera versión: una macro que llama a una montura distinta cada vez, entre las tuyas y según la zona donde estás. Filtra monturas normales o rápidas y favoritas, o todo al azar. Escribe /loremount",
   ["Minimap Button"] = "Botón del minimapa",
-  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clic izquierdo para montar, clic derecho para Ajustes y ayuda. Su icono es tu próxima montura.",
-  ["Left-click: ride"] = "Clic izquierdo: montar",
   ["Right-click: Settings & Help"] = "Clic derecho: Ajustes y ayuda",
   ["Drag to move"] = "Arrastra para mover",
   ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Botón del minimapa: clic izquierdo para montar, clic derecho para Ajustes y ayuda, arrastra para moverlo. Su icono es tu próxima montura. Ocúltalo en Ajustes",
+  ["Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clic izquierdo para coger la macro, clic derecho para Ajustes y ayuda. Su icono es tu próxima montura.",
+  ["Left-click: get the macro to drop on a bar"] = "Clic izquierdo: coger la macro para una barra",
+  ["Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help"] = "Botón del minimapa: el clic izquierdo ahora pone la macro LoreMount en tu cursor para soltarla en una barra. El clic derecho sigue abriendo Ajustes y ayuda",
 } end

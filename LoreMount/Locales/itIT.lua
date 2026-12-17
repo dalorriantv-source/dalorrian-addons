@@ -83,9 +83,10 @@ ns.LOCALES.itIT = function() return {
   ["sea turtles"] = "tartarughe marine",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Prima versione: una macro che chiama una cavalcatura diversa ogni volta, tra le tue e adatta alla zona in cui sei. Filtra cavalcature normali o veloci e preferite, o tutto casuale. Scrivi /loremount",
   ["Minimap Button"] = "Pulsante minimappa",
-  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clic sinistro per cavalcare, clic destro per Impostazioni e aiuto. L'icona è la tua prossima cavalcatura.",
-  ["Left-click: ride"] = "Clic sinistro: cavalca",
   ["Right-click: Settings & Help"] = "Clic destro: Impostazioni e aiuto",
   ["Drag to move"] = "Trascina per spostare",
   ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Pulsante minimappa: clic sinistro per cavalcare, clic destro per Impostazioni e aiuto, trascina per spostarlo. L'icona è la tua prossima cavalcatura. Nascondilo nelle Impostazioni",
+  ["Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Clic sinistro per prendere la macro, clic destro per Impostazioni e aiuto. L'icona è la tua prossima cavalcatura.",
+  ["Left-click: get the macro to drop on a bar"] = "Clic sinistro: prendi la macro per una barra",
+  ["Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help"] = "Pulsante minimappa: il clic sinistro ora mette la macro LoreMount sul cursore per metterla su una barra. Il clic destro apre ancora Impostazioni e aiuto",
 } end

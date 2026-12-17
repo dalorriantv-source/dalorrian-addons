@@ -80,9 +80,10 @@ ns.LOCALES.deDE = function() return {
   ["sea turtles"] = "Meeresschildkröten",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Erste Version: ein Makro, das jedes Mal ein anderes Reittier ruft, aus deinen Reittieren und passend zur Zone. Filter für normale oder schnelle Reittiere und Favoriten, oder ganz zufällig. Tippe /loremount",
   ["Minimap Button"] = "Minimap-Knopf",
-  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Linksklick zum Reiten, Rechtsklick für Einstellungen & Hilfe. Das Symbol zeigt dein nächstes Reittier.",
-  ["Left-click: ride"] = "Linksklick: reiten",
   ["Right-click: Settings & Help"] = "Rechtsklick: Einstellungen & Hilfe",
   ["Drag to move"] = "Ziehen zum Verschieben",
   ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Minimap-Knopf: Linksklick zum Reiten, Rechtsklick für Einstellungen & Hilfe, ziehen zum Verschieben. Das Symbol zeigt dein nächstes Reittier. In den Einstellungen ausblendbar",
+  ["Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next."] = "Linksklick holt das Makro, Rechtsklick für Einstellungen & Hilfe. Das Symbol zeigt dein nächstes Reittier.",
+  ["Left-click: get the macro to drop on a bar"] = "Linksklick: Makro holen und auf eine Leiste legen",
+  ["Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help"] = "Minimap-Knopf: Linksklick legt jetzt das LoreMount-Makro auf den Mauszeiger, damit du es auf eine Leiste legen kannst. Rechtsklick öffnet weiter Einstellungen & Hilfe",
 } end

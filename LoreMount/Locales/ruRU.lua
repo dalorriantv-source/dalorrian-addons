@@ -84,9 +84,10 @@ ns.LOCALES.ruRU = function() return {
   ["sea turtles"] = "морские черепахи",
   ["First release: one macro that calls a different mount each time, picked from the mounts you have and fitting the zone you're in. Filter by normal or fast mounts and favorites, or go fully random. Type /loremount"] = "Первая версия: макрос, который каждый раз вызывает другой транспорт из твоих, подходящий к зоне, где ты. Фильтр по обычным или быстрым и избранным, или совсем случайно. Введи /loremount",
   ["Minimap Button"] = "Кнопка у миникарты",
-  ["Left-click it to ride, right-click for Settings & Help. Its icon is the mount you'll get next."] = "ЛКМ, чтобы сесть, ПКМ для настроек и помощи. Значок показывает следующий транспорт.",
-  ["Left-click: ride"] = "ЛКМ: сесть",
   ["Right-click: Settings & Help"] = "ПКМ: настройки и помощь",
   ["Drag to move"] = "Перетащи, чтобы сдвинуть",
   ["Minimap button: left-click to ride, right-click for Settings & Help, drag to move it. Its icon is the mount you'll get next. Hide it in Settings"] = "Кнопка у миникарты: ЛКМ, чтобы сесть, ПКМ для настроек и помощи, перетащи, чтобы сдвинуть. Значок показывает следующий транспорт. Скрыть можно в настройках",
+  ["Left-click it to get the macro, right-click for Settings & Help. Its icon is the mount you'll get next."] = "ЛКМ, чтобы взять макрос, ПКМ для настроек и помощи. Значок показывает следующий транспорт.",
+  ["Left-click: get the macro to drop on a bar"] = "ЛКМ: взять макрос для панели",
+  ["Minimap button: left-click now puts the LoreMount macro on your cursor so you can drop it on a bar. Right-click is still Settings & Help"] = "Кнопка у миникарты: ЛКМ теперь кладёт макрос LoreMount на курсор, чтобы перетащить его на панель. ПКМ по-прежнему открывает настройки и помощь",
 } end
