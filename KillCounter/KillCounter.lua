@@ -139,7 +139,10 @@ end
 -- the counter on screen
 ---------------------------------------------------------------------------
 local box = NewFrame("Frame", "KillCounterFrame", UIParent, "BackdropTemplate")
-box:SetSize(230, 30)
+-- (1.1.1) bigger and easier to read: a header bar with buttons, a Leveling Plan card, then your kill goals
+local BW, PAD = 300, 10
+local IW = BW - PAD * 2
+box:SetSize(BW, 40)
 box:SetFrameStrata("MEDIUM")
 box:SetClampedToScreen(true)
 box:SetMovable(true)
@@ -151,40 +154,86 @@ box:SetScript("OnDragStop", function(self)
   DB.pos = { p, rp, x, y }
 end)
 box:SetBackdrop({ bgFile = W, edgeFile = W, edgeSize = 1 })
-box:SetBackdropColor(0.05, 0.05, 0.07, 0.7)
-box:SetBackdropBorderColor(0.25, 0.26, 0.3, 0.9)
+box:SetBackdropColor(0.04, 0.04, 0.06, 0.88)
+box:SetBackdropBorderColor(0.3, 0.3, 0.36, 1)
 box:Hide()
+local band = box:CreateTexture(nil, "BORDER")
+band:SetTexture(W); band:SetVertexColor(0.1, 0.1, 0.14, 1)
+band:SetPoint("TOPLEFT", 1, -1); band:SetPoint("TOPRIGHT", -1, -1); band:SetHeight(28)
 local title = box:CreateFontString(nil, "OVERLAY")
-title:SetFont(FONT, 11, "OUTLINE")
-title:SetPoint("TOPLEFT", 8, -6)
+title:SetFont(FONT, 14, "OUTLINE")
+title:SetPoint("TOPLEFT", PAD, -8)
 title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 title:SetText("Kill Counter")
+
+-- a small flat button
+local function Btn(parent, w, h, text, size)
+  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+  b:SetSize(w, h)
+  b:SetBackdrop({ bgFile = W, edgeFile = W, edgeSize = 1 })
+  b:SetBackdropColor(0.13, 0.14, 0.19, 1)
+  b:SetBackdropBorderColor(0.32, 0.33, 0.4, 1)
+  b.text = b:CreateFontString(nil, "OVERLAY")
+  b.text:SetFont(FONT, size or 12, "")
+  b.text:SetPoint("CENTER")
+  b.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+  b.text:SetText(text)
+  b:SetScript("OnEnter", function(self)
+    self:SetBackdropColor(0.2, 0.21, 0.28, 1); self:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.8)
+    if self.tip then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:AddLine(self.tip, 1, 1, 1, true)
+      GameTooltip:Show()
+    end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self:SetBackdropColor(0.13, 0.14, 0.19, 1); self:SetBackdropBorderColor(0.32, 0.33, 0.4, 1)
+    GameTooltip:Hide()
+  end)
+  return b
+end
+local function Label(parent, size, flags)
+  local fs = parent:CreateFontString(nil, "OVERLAY")
+  fs:SetFont(FONT, size, flags or "")
+  fs:SetJustifyH("LEFT")
+  if fs.SetWordWrap then fs:SetWordWrap(false) end
+  return fs
+end
+local gear = Btn(box, 22, 20, "?", 13)
+gear:SetPoint("TOPRIGHT", -5, -4)
+gear.tip = Tr("Settings & Help")
+gear:SetScript("OnClick", function() if ns.OpenHelp then ns.OpenHelp() end end)
+local goalsHead = Label(box, 10)
+goalsHead:SetTextColor(0.6, 0.6, 0.65)
+goalsHead:SetText(Tr("KILL GOALS"))
+
 local rows = {}
 local armed
 
 local function Row(i)
   if rows[i] then return rows[i] end
   local r = CreateFrame("Button", nil, box)
-  r:SetSize(214, 22)
+  r:SetSize(IW, 30)
   r:RegisterForClicks("RightButtonUp")
   r:RegisterForDrag("LeftButton")
   r:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
   r:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
-  r.name = r:CreateFontString(nil, "OVERLAY")
-  r.name:SetFont(FONT, 12, "OUTLINE")
-  r.name:SetPoint("TOPLEFT", 0, 0)
-  r.name:SetWidth(150); r.name:SetJustifyH("LEFT")
-  if r.name.SetWordWrap then r.name:SetWordWrap(false) end
+  r.hl = r:CreateTexture(nil, "BACKGROUND")
+  r.hl:SetTexture(W); r.hl:SetVertexColor(1, 1, 1, 0.05)
+  r.hl:SetPoint("TOPLEFT", -4, 1); r.hl:SetPoint("BOTTOMRIGHT", 4, -1); r.hl:Hide()
+  r.name = Label(r, 14, "OUTLINE")
+  r.name:SetPoint("TOPLEFT", 0, -2)
+  r.name:SetWidth(IW - 80)
   r.num = r:CreateFontString(nil, "OVERLAY")
-  r.num:SetFont(FONT, 12, "OUTLINE")
-  r.num:SetPoint("TOPRIGHT", 0, 0)
+  r.num:SetFont(FONT, 14, "OUTLINE")
+  r.num:SetPoint("TOPRIGHT", 0, -2)
   r.num:SetJustifyH("RIGHT")
-  r.track = r:CreateTexture(nil, "BACKGROUND")
-  r.track:SetTexture(W); r.track:SetVertexColor(0.15, 0.16, 0.2, 1)
-  r.track:SetPoint("BOTTOMLEFT", 0, 2); r.track:SetPoint("BOTTOMRIGHT", 0, 2); r.track:SetHeight(4)
+  r.track = r:CreateTexture(nil, "BORDER")
+  r.track:SetTexture(W); r.track:SetVertexColor(0.16, 0.17, 0.22, 1)
+  r.track:SetPoint("BOTTOMLEFT", 0, 4); r.track:SetPoint("BOTTOMRIGHT", 0, 4); r.track:SetHeight(6)
   r.fill = r:CreateTexture(nil, "ARTWORK")
   r.fill:SetTexture(W)
-  r.fill:SetPoint("BOTTOMLEFT", 0, 2); r.fill:SetHeight(4)
+  r.fill:SetPoint("BOTTOMLEFT", 0, 4); r.fill:SetHeight(6)
   r:SetScript("OnClick", function(self)
     -- right-click twice to take a goal off the list
     local g = self.goal
@@ -201,13 +250,14 @@ local function Row(i)
     Refresh()
   end)
   r:SetScript("OnEnter", function(self)
+    self.hl:Show()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(self.goal and self.goal.name or "", 1, 1, 1)
     GameTooltip:AddLine(Tr("Right-click twice to remove"), 0.7, 0.7, 0.7)
     if DB and not DB.locked then GameTooltip:AddLine(Tr("Drag to move"), 0.7, 0.7, 0.7) end
     GameTooltip:Show()
   end)
-  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  r:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
   rows[i] = r
   return r
 end
@@ -220,19 +270,27 @@ Refresh = function(done)
   if not DB.shown or (#list == 0 and planH == 0) then box:Hide(); return end
   box:SetScale(DB.scale or 1)
   box:EnableMouse(not DB.locked)
-  box:SetWidth(planH > 0 and 250 or 230)
+  local y = -36 - planH
+  if #list > 0 and planH > 0 then
+    goalsHead:ClearAllPoints(); goalsHead:SetPoint("TOPLEFT", PAD, y); goalsHead:Show()
+    y = y - 16
+  else
+    goalsHead:Hide()
+  end
   for i, g in ipairs(list) do
     local r = Row(i)
     r.goal = g
     r:ClearAllPoints()
-    r:SetPoint("TOPLEFT", 8, -22 - planH - (i - 1) * 24)
+    r:SetPoint("TOPLEFT", PAD, y)
+    y = y - 32
     r:Show()
     local c, goal = g.count or 0, g.goal or 1
     local finished = c >= goal
     r.name:SetText(armed == g and ("|cffff6060" .. Tr("Right-click again to remove") .. "|r") or g.name)
-    r.num:SetText(finished and ("|cff40ff40" .. c .. "/" .. goal .. "|r") or (c .. "/" .. goal))
-    r.fill:SetWidth(math.max(1, 214 * math.min(1, c / goal)))
-    if finished then r.fill:SetVertexColor(0.25, 0.9, 0.3, 1) else r.fill:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.85) end
+    r.name:SetTextColor(1, 1, 1)
+    r.num:SetText(finished and ("|cff40ff40" .. c .. " / " .. goal .. "|r") or (c .. " |cff9a9a9a/ " .. goal .. "|r"))
+    r.fill:SetWidth(math.max(1, IW * math.min(1, c / goal)))
+    if finished then r.fill:SetVertexColor(0.25, 0.9, 0.3, 1) else r.fill:SetVertexColor(GOLD[1], GOLD[2], GOLD[3], 0.9) end
     if done == g then
       -- a quick glow on the row that just reached its goal
       flash = flash or box:CreateTexture(nil, "BACKGROUND")
@@ -243,7 +301,7 @@ Refresh = function(done)
     end
   end
   for i = #list + 1, #rows do rows[i]:Hide(); rows[i].goal = nil end
-  box:SetHeight(26 + planH + #list * 24 - (#list == 0 and 6 or 0))
+  box:SetHeight(-y + 4)
   box:Show()
 end
 
@@ -421,30 +479,41 @@ function Plan.Pin(s)
   if done then Say(string.format(Tr("pin set on your map: %s"), where)) else Say(where) end
 end
 
--- the plan lines at the top of the counter
+-- the Leveling Plan card at the top of the counter
 local pf = CreateFrame("Frame", nil, box)
-pf:SetPoint("TOPLEFT", 8, -20)
-pf:SetSize(234, 44)
+pf:SetPoint("TOPLEFT", PAD, -36)
+pf:SetSize(IW, 150)
 pf:Hide()
-local function Line(parent, y, size)
-  local b = CreateFrame("Button", nil, parent)
-  b:SetPoint("TOPLEFT", 0, y)
-  b:SetSize(234, 14)
-  b.text = b:CreateFontString(nil, "OVERLAY")
-  b.text:SetFont(FONT, size or 11, "OUTLINE")
-  b.text:SetPoint("LEFT")
-  b.text:SetWidth(234); b.text:SetJustifyH("LEFT")
-  if b.text.SetWordWrap then b.text:SetWordWrap(false) end
-  b:RegisterForDrag("LeftButton")
-  b:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
-  b:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  return b
-end
-pf.head = Line(pf, 0, 12)
-pf.where = Line(pf, -15)
-pf.left = Line(pf, -30)
-local function Tip(self)
+pf:EnableMouse(false)
+pf.head = Label(pf, 10); pf.head:SetPoint("TOPLEFT", 0, 0); pf.head:SetTextColor(0.6, 0.6, 0.65)
+pf.lvl = Label(pf, 10); pf.lvl:SetPoint("TOPRIGHT", 0, 0); pf.lvl:SetJustifyH("RIGHT"); pf.lvl:SetTextColor(0.6, 0.6, 0.65)
+pf.mob = Label(pf, 15, "OUTLINE"); pf.mob:SetPoint("TOPLEFT", 0, -15); pf.mob:SetWidth(IW); pf.mob:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+pf.zone = Label(pf, 12); pf.zone:SetPoint("TOPLEFT", 0, -36); pf.zone:SetWidth(IW - 80); pf.zone:SetTextColor(0.92, 0.92, 0.92)
+pf.xy = Label(pf, 12); pf.xy:SetPoint("TOPRIGHT", 0, -36); pf.xy:SetJustifyH("RIGHT"); pf.xy:SetTextColor(0.5, 0.78, 1)
+pf.big = Label(pf, 26, "OUTLINE"); pf.big:SetPoint("TOPLEFT", 0, -56); pf.big:SetTextColor(1, 1, 1)
+pf.bigSub = Label(pf, 12); pf.bigSub:SetPoint("BOTTOMLEFT", pf.big, "BOTTOMRIGHT", 6, 3); pf.bigSub:SetTextColor(0.75, 0.75, 0.78)
+pf.time = Label(pf, 13); pf.time:SetPoint("BOTTOMRIGHT", pf, "TOPRIGHT", 0, -80); pf.time:SetJustifyH("RIGHT"); pf.time:SetTextColor(0.75, 0.75, 0.78)
+-- experience bar: purple is what you have, blue is rested
+pf.track = pf:CreateTexture(nil, "BORDER"); pf.track:SetTexture(W); pf.track:SetVertexColor(0.16, 0.17, 0.22, 1)
+pf.track:SetPoint("TOPLEFT", 0, -88); pf.track:SetSize(IW, 8)
+pf.rest = pf:CreateTexture(nil, "ARTWORK"); pf.rest:SetTexture(W); pf.rest:SetVertexColor(0.25, 0.5, 1, 0.55)
+pf.rest:SetPoint("TOPLEFT", pf.track, "TOPLEFT"); pf.rest:SetHeight(8)
+pf.fill = pf:CreateTexture(nil, "OVERLAY"); pf.fill:SetTexture(W); pf.fill:SetVertexColor(0.62, 0.3, 0.95, 1)
+pf.fill:SetPoint("TOPLEFT", pf.track, "TOPLEFT"); pf.fill:SetHeight(8)
+pf.info = Label(pf, 11); pf.info:SetPoint("TOPLEFT", 0, -101); pf.info:SetWidth(IW); pf.info:SetTextColor(0.75, 0.75, 0.78)
+pf.pin = Btn(pf, (IW - 6) / 2, 24, Tr("Map Pin"), 12)
+pf.pin:SetPoint("TOPLEFT", 0, -119)
+pf.pin.tip = Tr("Click the place for a pin on your map.")
+pf.pin:SetScript("OnClick", function() Plan.Pin() end)
+pf.route = Btn(pf, (IW - 6) / 2, 24, Tr("Full Route"), 12)
+pf.route:SetPoint("TOPRIGHT", 0, -119)
+pf.route.tip = Tr("the whole 1-60 route")
+pf.route:SetScript("OnClick", function() if Plan.List then Plan.List() end end)
+-- hovering the card explains the spot
+pf.hover = CreateFrame("Frame", nil, pf)
+pf.hover:EnableMouse(true)
+pf.hover:SetPoint("TOPLEFT", 0, 0); pf.hover:SetPoint("BOTTOMRIGHT", pf, "TOPRIGHT", 0, -112)
+pf.hover:SetScript("OnEnter", function(self)
   local s = Plan.Spot()
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
   GameTooltip:AddLine(Tr("Leveling Plan"), GOLD[1], GOLD[2], GOLD[3])
@@ -453,13 +522,12 @@ local function Tip(self)
     GameTooltip:AddLine(string.format(Tr("levels %d-%d, mobs level %d-%d"), s.lo, s.hi, s.ml, s.mh), 0.8, 0.8, 0.8)
     if s.gold then GameTooltip:AddLine(Tr("good gold: they drop coin and items to sell"), 1, 0.82, 0) end
   end
-  GameTooltip:AddLine(Tr("Click the place for a pin on your map."), 0.7, 0.7, 0.7)
-  GameTooltip:AddLine(Tr("Click the top line for the whole route."), 0.7, 0.7, 0.7)
   GameTooltip:Show()
-end
-for _, b in ipairs({ pf.head, pf.where, pf.left }) do b:SetScript("OnEnter", Tip) end
-pf.where:SetScript("OnClick", function() Plan.Pin() end)
-pf.head:SetScript("OnClick", function() if Plan.List then Plan.List() end end)
+end)
+pf.hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+pf.hover:RegisterForDrag("LeftButton")
+pf.hover:SetScript("OnDragStart", function() box:GetScript("OnDragStart")(box) end)
+pf.hover:SetScript("OnDragStop", function() box:GetScript("OnDragStop")(box) end)
 Plan.pf = pf
 ns.Plan = Plan
 
@@ -474,76 +542,101 @@ function Plan.Draw()
   local level = UnitLevel("player")
   local s = Plan.Spot(level)
   if not s then pf:Hide(); return 0 end
-  local need = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
-  local per = PerKill(s, level)
-  local k, rested = Kills(need, GetXPExhaustion and GetXPExhaustion() or 0, per)
-  pf.head.text:SetText(string.format(Tr("Level %d: %s"), level, MobText(s)))
-  pf.head.text:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-  local where = string.format("%s  %.1f, %.1f", ZoneName(s), s.x, s.y)
-  if EN then where = where .. "  |cff9a9a9a" .. s.place .. "|r" end
-  pf.where.text:SetText("|cff7fc8ff" .. where .. "|r")
-  local left
+  local xp, max = UnitXP("player") or 0, UnitXPMax("player") or 1
+  local restXP = GetXPExhaustion and GetXPExhaustion() or 0
+  local need = max - xp
+  local k, rested = Kills(need, restXP, PerKill(s, level))
+  pf.head:SetText(Tr("LEVELING PLAN"))
+  pf.lvl:SetText(Tr("Levels") .. string.format(" %d-%d", s.lo, s.hi))
+  pf.mob:SetText(MobText(s) .. (s.gold and COIN or ""))
+  pf.zone:SetText(ZoneName(s) .. (EN and ("  |cff9a9a9a" .. s.place .. "|r") or ""))
+  pf.xy:SetText(string.format("%.1f, %.1f", s.x, s.y))
   if k then
-    left = string.format(Tr("%d kills to level %d"), k, level + 1) .. "  |cff9a9a9a~" .. Time(k * Pace()) .. "|r"
-    if rested then left = left .. "  |cff7fb2ff" .. Tr("rested") .. "|r" end
+    pf.big:SetText(k)
+    pf.bigSub:SetText(string.format(Tr("kills to level %d"), level + 1))
+    pf.time:SetText("~" .. Time(k * Pace()))
   else
-    left = Tr("these mobs give no experience at your level")
+    pf.big:SetText("")
+    pf.bigSub:SetText(Tr("these mobs give no experience at your level"))
+    pf.time:SetText("")
   end
-  if (CDB.planKills or 0) > 0 then left = left .. "  |cff9a9a9a(" .. string.format(Tr("%d killed"), CDB.planKills) .. ")|r" end
-  if s.gold then left = left .. COIN end
-  pf.left.text:SetText(left)
+  pf.fill:SetWidth(math.max(1, IW * math.min(1, xp / max)))
+  pf.rest:SetWidth(math.max(1, IW * math.min(1, (xp + restXP) / max)))
+  pf.rest:SetShown(restXP > 0)
+  local info = {}
+  if rested then info[#info + 1] = "|cff7fb2ff" .. Tr("rested") .. "|r" end
+  info[#info + 1] = string.format(Tr("%d killed"), CDB.planKills or 0)
+  info[#info + 1] = string.format("%d%%", math.floor(xp / max * 100))
+  pf.info:SetText(table.concat(info, "  |cff55555f|||r  "))
   pf:Show()
-  return 46
+  return 150
 end
 
 -- the whole route in one window
 local lw
+local COLS = { { "Levels", 0, 58 }, { "Zone", 62, 150 }, { "Map", 216, 70 }, { "Mobs", 290, 230 }, { "Kills", 524, 64, "RIGHT" }, { "Time", 594, 62, "RIGHT" } }
 function Plan.List()
   if not lw then
     lw = NewFrame("Frame", "KillCounterRoute", UIParent, "BackdropTemplate")
-    lw:SetSize(520, 80)
+    lw:SetSize(680, 80)
     lw:SetPoint("CENTER")
     lw:SetFrameStrata("DIALOG")
+    lw:SetClampedToScreen(true)
     lw:SetMovable(true); lw:EnableMouse(true); lw:RegisterForDrag("LeftButton")
     lw:SetScript("OnDragStart", lw.StartMoving); lw:SetScript("OnDragStop", lw.StopMovingOrSizing)
     lw:SetBackdrop({ bgFile = W, edgeFile = W, edgeSize = 1 })
-    lw:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
-    lw:SetBackdropBorderColor(0.25, 0.26, 0.3, 1)
-    lw.title = lw:CreateFontString(nil, "OVERLAY")
-    lw.title:SetFont(FONT, 14, "OUTLINE"); lw.title:SetPoint("TOPLEFT", 12, -10)
+    lw:SetBackdropColor(0.04, 0.04, 0.06, 0.96)
+    lw:SetBackdropBorderColor(0.3, 0.3, 0.36, 1)
+    local band = lw:CreateTexture(nil, "BORDER")
+    band:SetTexture(W); band:SetVertexColor(0.1, 0.1, 0.14, 1)
+    band:SetPoint("TOPLEFT", 1, -1); band:SetPoint("TOPRIGHT", -1, -1); band:SetHeight(34)
+    lw.title = Label(lw, 16, "OUTLINE"); lw.title:SetPoint("TOPLEFT", 12, -10)
     lw.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
-    lw.foot = lw:CreateFontString(nil, "OVERLAY")
-    lw.foot:SetFont(FONT, 11, ""); lw.foot:SetPoint("BOTTOMLEFT", 12, 10); lw.foot:SetTextColor(0.7, 0.7, 0.7)
-    local x = CreateFrame("Button", nil, lw, "UIPanelCloseButton")
-    x:SetPoint("TOPRIGHT", 2, 2)
+    lw.sub = Label(lw, 12); lw.sub:SetPoint("LEFT", lw.title, "RIGHT", 12, -1); lw.sub:SetTextColor(0.6, 0.6, 0.65)
+    local x = Btn(lw, 24, 22, "X", 12)
+    x:SetPoint("TOPRIGHT", -6, -6)
+    x:SetScript("OnClick", function() lw:Hide() end)
+    for _, c in ipairs(COLS) do
+      local fs = Label(lw, 11)
+      fs:SetPoint("TOPLEFT", 12 + c[2], -44); fs:SetWidth(c[3]); fs:SetJustifyH(c[4] or "LEFT")
+      fs:SetTextColor(0.6, 0.6, 0.65); fs:SetText(Tr(c[1]))
+    end
+    lw.foot = Label(lw, 12); lw.foot:SetPoint("BOTTOMLEFT", 12, 12); lw.foot:SetTextColor(0.75, 0.75, 0.78)
     lw.rows = {}
     tinsert(UISpecialFrames, "KillCounterRoute")
   end
-  lw.title:SetText(Tr("Leveling Plan") .. "  |cff9a9a9a" .. Tr("click a row for a map pin") .. "|r")
+  lw.title:SetText(Tr("Leveling Plan"))
+  lw.sub:SetText(Tr("click a row for a map pin"))
   local level = UnitLevel("player") or 1
   local r = Ratio()
-  local totalK, totalS = 0, 0
+  local totalK = 0
   local route = Plan.Route()
   for i, e in ipairs(route) do
     local row = lw.rows[i]
     if not row then
       row = CreateFrame("Button", nil, lw)
-      row:SetSize(496, 16)
-      row:SetPoint("TOPLEFT", 12, -34 - (i - 1) * 17)
-      row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetAllPoints(); row.hl:SetTexture(W)
-      row.a = row:CreateFontString(nil, "OVERLAY"); row.a:SetFont(FONT, 11, ""); row.a:SetPoint("LEFT", 0, 0)
-      row.b = row:CreateFontString(nil, "OVERLAY"); row.b:SetFont(FONT, 11, ""); row.b:SetPoint("LEFT", 52, 0)
-      row.b:SetWidth(330); row.b:SetJustifyH("LEFT"); if row.b.SetWordWrap then row.b:SetWordWrap(false) end
-      row.c = row:CreateFontString(nil, "OVERLAY"); row.c:SetFont(FONT, 11, ""); row.c:SetPoint("RIGHT", 0, 0); row.c:SetJustifyH("RIGHT")
+      row:SetSize(656, 22)
+      row:SetPoint("TOPLEFT", 12, -60 - (i - 1) * 23)
+      row.bg = row:CreateTexture(nil, "BACKGROUND"); row.bg:SetPoint("TOPLEFT", -4, 0); row.bg:SetPoint("BOTTOMRIGHT", 4, 0); row.bg:SetTexture(W)
+      row.mark = row:CreateTexture(nil, "BORDER"); row.mark:SetTexture(W); row.mark:SetVertexColor(0.4, 1, 0.4, 1)
+      row.mark:SetPoint("TOPLEFT", -4, 0); row.mark:SetPoint("BOTTOMLEFT", -4, 0); row.mark:SetWidth(3)
+      row.cells = {}
+      for j, c in ipairs(COLS) do
+        local fs = Label(row, 13)
+        fs:SetPoint("LEFT", c[2], 0); fs:SetWidth(c[3]); fs:SetJustifyH(c[4] or "LEFT")
+        row.cells[j] = fs
+      end
       row:SetScript("OnClick", function(self) Plan.Pin(self.spot) end)
       row:SetScript("OnEnter", function(self)
+        self.bg:SetVertexColor(1, 1, 1, 0.1)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(table.concat(self.spot.mobs, ", "), 1, 1, 1, true)
         GameTooltip:AddLine(string.format(Tr("levels %d-%d, mobs level %d-%d"), self.spot.lo, self.spot.hi, self.spot.ml, self.spot.mh), 0.8, 0.8, 0.8)
         if self.spot.gold then GameTooltip:AddLine(Tr("good gold: they drop coin and items to sell"), 1, 0.82, 0) end
+        GameTooltip:AddLine(Tr("click a row for a map pin"), 0.6, 0.6, 0.65)
         GameTooltip:Show()
       end)
-      row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      row:SetScript("OnLeave", function(self) self.bg:SetVertexColor(1, 1, 1, self.base or 0); GameTooltip:Hide() end)
       lw.rows[i] = row
     end
     local s = e.s
@@ -555,19 +648,21 @@ function Plan.List()
     k = math.floor(k + 0.5)
     totalK = totalK + k
     row.spot = s
-    row.a:SetText(e.from .. "-" .. e.to)
-    local where = ZoneName(s) .. string.format(" %.0f,%.0f", s.x, s.y) .. "  " .. MobText(s)
-    row.b:SetText(where .. (s.gold and COIN or ""))
-    row.c:SetText(string.format(Tr("%d kills"), k) .. "  |cff9a9a9a" .. Time(k * Pace()) .. "|r")
     local now, done = level >= e.from and level < e.to, level >= e.to
-    local c = now and { 0.4, 1, 0.4 } or done and { 0.5, 0.5, 0.5 } or { 1, 1, 1 }
-    for _, fs in ipairs({ row.a, row.b, row.c }) do fs:SetTextColor(c[1], c[2], c[3]) end
-    row.hl:SetVertexColor(1, 1, 1, now and 0.08 or 0)
+    local vals = { e.from .. "-" .. e.to, ZoneName(s), string.format("%.0f, %.0f", s.x, s.y), MobText(s) .. (s.gold and COIN or ""), k, Time(k * Pace()) }
+    local col = now and { 0.45, 1, 0.45 } or done and { 0.45, 0.45, 0.48 } or { 0.92, 0.92, 0.92 }
+    for j, fs in ipairs(row.cells) do
+      fs:SetText(vals[j])
+      if j == 3 and not done then fs:SetTextColor(0.5, 0.78, 1) else fs:SetTextColor(col[1], col[2], col[3]) end
+    end
+    row.base = now and 0.09 or (i % 2 == 0 and 0.03 or 0)
+    row.bg:SetVertexColor(1, 1, 1, row.base)
+    row.mark:SetShown(now)
     row:Show()
   end
   for i = #route + 1, #lw.rows do lw.rows[i]:Hide() end
   lw.foot:SetText(string.format(Tr("1-60 by grinding: about %d kills, %s with no rested."), totalK, Time(totalK * Pace())))
-  lw:SetHeight(58 + #route * 17)
+  lw:SetHeight(92 + #route * 23)
   lw:Show()
 end
 
@@ -684,6 +779,7 @@ ns.HelpConfig = {
     { header = "General" },
   },
   notes = {
+    { v = "1.1.1", "Bigger, easier to read counter. The Leveling Plan is a card with the mob, zone and coordinates, a big kills-left number, your experience bar with rested, and Map Pin and Full Route buttons. The route window has columns and highlights where you are now" },
     { v = "1.1.0", "Leveling Plan: where to grind for your level (both factions, no dungeons), how many kills to the next level counting down as you go, rested included, and a map pin. Turn it on in settings or type /kills plan; /kills plan list shows the whole 1-60 route" },
     { v = "1.0.0", "First release: target a mob and type /kills 100, and a small counter on screen keeps track of your kills, with a sound when you reach your goal. Count several mobs at once; right-click a row twice to remove it" },
   },

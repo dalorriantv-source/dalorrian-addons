@@ -2,7 +2,7 @@
 ## Title: Dalorrian's Kill Counter
 ## Notes: Pick a mob and a number (target it and type /kills 100) and a small counter on screen keeps track of your kills, with a sound when you reach your goal. Type /kills plan for a Leveling Plan: where to grind for your level and how many kills to the next one. Type /kills help for settings.
 ## Author: Dalorrian
-## Version: 1.1.0
+## Version: 1.1.1
 ## IconTexture: Interface\Icons\Ability_Rogue_FeignDeath
 ## AddonCompartmentFunc: KillCounter_OnCompartmentClick
 ## SavedVariables: KillCounterDB, KillCounter_Lang
