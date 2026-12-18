@@ -30,6 +30,7 @@ local function View(def)
     stamp = now
     map, back = {}, {}
     local n = real[def.count]() or 0
+    if def.prepare then def.prepare(real, n) end
     for i = 1, n do
       if not def.hide(real[def.info], i) then map[#map + 1] = i; back[i] = #map end
     end
@@ -47,12 +48,24 @@ local function View(def)
   for _, name in ipairs(def.byIndex) do
     if real[name] then _G[name] = function(i, ...) return real[name](Real(i), ...) end end
   end
-  if def.selection and real[def.selection] then
-    _G[def.selection] = function(...)
-      local r = real[def.selection](...)
-      if not Active() or type(r) ~= "number" then return r end
-      Build()
-      return back[r] or 0
+  for _, sel in ipairs(def.selections or { def.selection }) do
+    real[sel] = real[sel] or _G[sel]
+    if real[sel] then
+      _G[sel] = function(...)
+        local r = real[sel](...)
+        if not Active() or type(r) ~= "number" then return r end
+        Build()
+        return back[r] or 0
+      end
+    end
+  end
+  -- (1.0.1) row numbers that go through tables and tooltips too
+  for _, t in ipairs(def.methods or {}) do
+    local obj, key = t[1], t[2]
+    local f = obj and obj[key]
+    if type(f) == "function" then
+      if t[3] then obj[key] = function(self, i, ...) return f(self, Real(i), ...) end
+      else obj[key] = function(i, ...) return f(Real(i), ...) end end
     end
   end
   return true
@@ -74,26 +87,65 @@ local craftOK = View({
   end,
 })
 
--- trainer windows (Available / Unavailable / Already Known filter)
-local function FilterOn(t)
-  if not GetTrainerServiceTypeFilter then return true end
-  local ok, v = pcall(GetTrainerServiceTypeFilter, t)
-  return not ok or v == nil or v == true or v == 1
+-- (1.0.1) WoW: Forever's Beast Training is the trainer window (C_Trainer says it's a Pet trainer). Its rows
+-- report skills your pet already knows as available, so we ask the pet's spellbook instead, and a rank is
+-- also learned when the pet knows a higher rank of it.
+local function IsPetTrainer()
+  if not (C_Trainer and C_Trainer.GetTrainerType and Enum and Enum.TrainerType) then return false end
+  local ok, t = pcall(C_Trainer.GetTrainerType)
+  return ok and t == Enum.TrainerType.Pet
 end
+local SpellBank = Enum and Enum.SpellBookSpellBank
+local function PetKnows(id)
+  if not id then return false end
+  if C_SpellBook and C_SpellBook.IsSpellInSpellBook and SpellBank and SpellBank.Pet then
+    local ok, v = pcall(C_SpellBook.IsSpellInSpellBook, id, SpellBank.Pet, false)
+    if ok and v then return true end
+  end
+  if IsSpellKnown then
+    local ok, v = pcall(IsSpellKnown, id, true)
+    if ok and v then return true end
+  end
+  return false
+end
+local realTipInfo = C_TooltipInfo and C_TooltipInfo.GetTrainerService
+local function RowSpell(i)
+  if not realTipInfo then return end
+  local ok, d = pcall(realTipInfo, i)
+  return ok and d and d.id or nil
+end
+local function RankNum(r) return type(r) == "string" and tonumber(r:match("(%d+)")) or nil end
+local learned = {}
 local trainerOK = View({
-  count = "GetNumTrainerServices", info = "GetTrainerServiceInfo", selection = "GetTrainerSelectionIndex",
-  all = { "GetNumTrainerServices", "GetTrainerServiceInfo", "GetTrainerSelectionIndex" },
+  count = "GetNumTrainerServices", info = "GetTrainerServiceInfo",
+  selections = { "GetTrainerSelectionIndex", "GetTrainerServiceStepIndex" },
+  all = { "GetNumTrainerServices", "GetTrainerServiceInfo" },
   byIndex = { "GetTrainerServiceInfo", "GetTrainerServiceIcon", "GetTrainerServiceCost", "GetTrainerServiceDescription",
     "GetTrainerServiceSkillReq", "GetTrainerServiceLevelReq", "GetTrainerServiceNumAbilityReq", "GetTrainerServiceAbilityReq",
     "GetTrainerServiceItemLink", "GetTrainerServiceSkillLine", "SelectTrainerService", "BuyTrainerService",
-    "ExpandTrainerSkillLine", "CollapseTrainerSkillLine", "IsTrainerServiceLearnSpell", "GetTrainerServiceStepIndex" },
-  hide = function(info, i)
-    local _, _, kind = info(i)
-    if kind == "used" then return not FilterOn("used") end
-    if kind == "available" then return not FilterOn("available") end
-    if kind == "unavailable" then return not FilterOn("unavailable") end
-    return false
+    "ExpandTrainerSkillLine", "CollapseTrainerSkillLine", "IsTrainerServiceLearnSpell" },
+  methods = { { C_TooltipInfo, "GetTrainerService" }, { GameTooltip, "SetTrainerService", true } },
+  when = IsPetTrainer,
+  prepare = function(real, n)
+    learned = {}
+    local top = {}
+    local rows = {}
+    for i = 1, n do
+      local name, kind, _, _, rank = real.GetTrainerServiceInfo(i)
+      local known = kind == "used" or PetKnows(RowSpell(i))
+      local r = RankNum(rank)
+      rows[i] = { name = name, r = r }
+      if known then
+        learned[i] = true
+        if name and r and (not top[name] or r > top[name]) then top[name] = r end
+      end
+    end
+    -- a lower rank of something the pet knows at a higher rank is learned too
+    for i, row in ipairs(rows) do
+      if not learned[i] and row.name and row.r and top[row.name] and row.r < top[row.name] then learned[i] = true end
+    end
   end,
+  hide = function(_, i) return learned[i] == true end,
 })
 
 -- redraw an open window after a change
@@ -124,9 +176,10 @@ ns.HelpConfig = {
     { header = "General" },
   },
   report = function()
-    return { "Craft view " .. tostring(craftOK) .. ", trainer view " .. tostring(trainerOK) .. ", on " .. tostring(On()) }
+    return { "Craft view " .. tostring(craftOK) .. ", trainer view " .. tostring(trainerOK) .. ", on " .. tostring(On()) .. ", pet trainer " .. tostring(IsPetTrainer()) }
   end,
   notes = {
+    { v = "1.0.1", "Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden" },
     { v = "1.0.0", "First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix" },
   },
 }
@@ -134,7 +187,11 @@ ns.HelpConfig = {
 SLASH_BEASTTRAININGFIX1 = "/btfix"
 SlashCmdList.BEASTTRAININGFIX = function(msg)
   msg = (msg or ""):lower()
-  if msg == "on" or msg == "off" then
+  if msg == "debug" then
+    local n = GetNumTrainerServices and GetNumTrainerServices() or 0
+    P("pet trainer " .. tostring(IsPetTrainer()) .. ", rows shown " .. n)
+    return
+  elseif msg == "on" or msg == "off" then
     DB.on = (msg == "on"); Redraw()
     Say(DB.on and Tr("learned skills are hidden") or Tr("learned skills are shown"))
   elseif ns.OpenHelp then

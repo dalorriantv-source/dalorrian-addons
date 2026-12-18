@@ -39,4 +39,5 @@ ns.LOCALES.frFR = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "Première version : le filtre Disponible du Dressage des bêtes masque maintenant les techniques que ton familier connaît déjà. Tape /btfix",
   ["learned skills are hidden"] = "les techniques apprises sont masquées",
   ["learned skills are shown"] = "les techniques apprises sont affichées",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "Fonctionne avec la fenêtre de Dressage des bêtes de WoW: Forever : les techniques que ton familier connaît déjà, et leurs rangs inférieurs, sont masqués",
 } end

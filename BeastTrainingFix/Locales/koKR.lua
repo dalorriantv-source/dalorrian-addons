@@ -43,4 +43,5 @@ ns.LOCALES.koKR = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "첫 버전: 야수 훈련의 배울 수 있음 필터가 이제 소환수가 이미 아는 기술을 숨겨요. /btfix 입력",
   ["learned skills are hidden"] = "배운 기술을 숨겨요",
   ["learned skills are shown"] = "배운 기술을 보여줘요",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "WoW: Forever의 야수 훈련 창에서 작동해요: 소환수가 이미 아는 기술과 그보다 낮은 단계는 숨겨요",
 } end

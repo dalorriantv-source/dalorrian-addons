@@ -43,4 +43,5 @@ ns.LOCALES.ruRU = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "Первая версия: фильтр «Доступно» в Дрессировке теперь скрывает навыки, которые питомец уже знает. Введи /btfix",
   ["learned skills are hidden"] = "изученные навыки скрыты",
   ["learned skills are shown"] = "изученные навыки показаны",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "Работает с окном Дрессировки в WoW: Forever: навыки, которые питомец уже знает, и их младшие ранги скрыты",
 } end

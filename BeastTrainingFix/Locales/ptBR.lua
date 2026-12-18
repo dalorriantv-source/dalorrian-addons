@@ -43,4 +43,5 @@ ns.LOCALES.ptBR = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "Primeira versão: o filtro Disponível do Treinamento de Feras agora oculta habilidades que seu ajudante já conhece. Digite /btfix",
   ["learned skills are hidden"] = "habilidades aprendidas ocultas",
   ["learned skills are shown"] = "habilidades aprendidas visíveis",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "Funciona com a janela de Treinamento de Feras do WoW: Forever: habilidades que seu ajudante já conhece, e os níveis menores delas, ficam ocultas",
 } end

@@ -42,4 +42,5 @@ ns.LOCALES.zhCN = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "首个版本：野兽训练的“可用”筛选现在会隐藏宠物已经学会的技能。输入 /btfix",
   ["learned skills are hidden"] = "已隐藏学会的技能",
   ["learned skills are shown"] = "已显示学会的技能",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "适用于 WoW: Forever 的野兽训练窗口：宠物已经学会的技能及其较低等级都会隐藏",
 } end

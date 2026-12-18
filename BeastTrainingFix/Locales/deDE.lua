@@ -39,4 +39,5 @@ ns.LOCALES.deDE = function() return {
   ["First release: the Available filter in Beast Training now hides skills your pet already knows. Type /btfix"] = "Erste Version: der Filter Verfügbar im Wildtiertraining blendet jetzt Fähigkeiten aus, die dein Tier schon kennt. Tippe /btfix",
   ["learned skills are hidden"] = "gelernte Fähigkeiten werden ausgeblendet",
   ["learned skills are shown"] = "gelernte Fähigkeiten werden angezeigt",
+  ["Works with WoW: Forever's Beast Training window: skills your pet already knows, and lower ranks of them, are hidden"] = "Funktioniert mit dem Wildtiertraining-Fenster von WoW: Forever: Fähigkeiten, die dein Tier schon kennt, und niedrigere Ränge davon werden ausgeblendet",
 } end
